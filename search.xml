@@ -195,10 +195,12 @@
 ]]></content>
   </entry>
   <entry>
-    <title>Someting about Linux</title>
+    <title>Something about Linux</title>
     <url>/2024/09/01/about_linux/</url>
-    <content><![CDATA[<h1 id="Network-share-between-Linux-servers-base-ssh"><a href="#Network-share-between-Linux-servers-base-ssh" class="headerlink" title="Network share between Linux servers (base ssh)"></a>Network share between Linux servers (base ssh)</h1><p><em>Share Network</em><br><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment">#.bashrc</span></span><br><span class="line"><span class="built_in">export</span> ALL_PROXY=socks5://127.0.0.1:1080</span><br><span class="line"><span class="built_in">export</span> HTTP_PROXY=socks5://127.0.0.1:1080</span><br><span class="line"><span class="built_in">export</span> HTTPS_PROXY=socks5://127.0.0.1:1080</span><br><span class="line"></span><br><span class="line">ssh -D 1080 -f -N -p port other_Linux_user@other_Linux_ip</span><br></pre></td></tr></table></figure></p>
-<p><em>Stop Sharing</em><br><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">ps -ef | grep ssh</span><br><span class="line"><span class="built_in">kill</span> -9 PID</span><br></pre></td></tr></table></figure></p>
+    <content><![CDATA[<h1 id="Network-share-between-Linux-servers-base-ssh"><a href="#Network-share-between-Linux-servers-base-ssh" class="headerlink" title="Network share between Linux servers (base ssh)"></a>Network share between Linux servers (base ssh)</h1><p><strong>Share Network</strong></p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment">#.bashrc</span></span><br><span class="line"><span class="built_in">export</span> ALL_PROXY=socks5://127.0.0.1:1080</span><br><span class="line"><span class="built_in">export</span> HTTP_PROXY=socks5://127.0.0.1:1080</span><br><span class="line"><span class="built_in">export</span> HTTPS_PROXY=socks5://127.0.0.1:1080</span><br><span class="line"></span><br><span class="line">ssh -D 1080 -f -N -p port other_Linux_user@other_Linux_ip</span><br></pre></td></tr></table></figure>
+<p><strong>Stop Sharing</strong></p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">ps -ef | grep ssh</span><br><span class="line"><span class="built_in">kill</span> -9 PID</span><br></pre></td></tr></table></figure>
 ]]></content>
       <tags>
         <tag>Linux</tag>
