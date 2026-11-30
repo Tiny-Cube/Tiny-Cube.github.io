@@ -1,6 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <search>
   <entry>
+    <title>Gromacs CH4 Box Simulation</title>
+    <url>/2025/09/12/Gromacs_CH4_Box_Simulation/</url>
+    <content><![CDATA[<p>这里的内容主要是记录如何使用Gromacs进行水盒子的模拟。</p>
+<p>Gromacs的输入文件为.gro, .top, .mdp。</p>
+<h1 id="获取单个分子的几何文件-gro-拓扑文件-top"><a href="#获取单个分子的几何文件-gro-拓扑文件-top" class="headerlink" title="获取单个分子的几何文件.gro, 拓扑文件.top"></a>获取单个分子的几何文件.gro, 拓扑文件.top</h1><p>使用gaussview绘制CH4分子,</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">%chk=ch4.chk</span><br><span class="line"># B3LYP/def2SVP em=GD3BJ opt</span><br><span class="line"></span><br><span class="line">ch4.gjf</span><br><span class="line"></span><br><span class="line">0 1</span><br><span class="line"> C                 -1.82203704   -1.95200030   -0.87365150</span><br><span class="line"> H                 -1.46538262   -2.96081030   -0.87365150</span><br><span class="line"> H                 -1.46536420   -1.44760211    0.00000000</span><br><span class="line"> H                 -1.46536420   -1.44760211   -1.74730301</span><br><span class="line"> H                 -2.89203704   -1.95198712   -0.87365150</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>读取上一步的.chk文件做RESP计算，获取原子电荷</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">%oldchk=ch4.chk</span><br><span class="line">%chk=ch4-dot.chk</span><br><span class="line"># B3LYP/def2TZVP em=GD3BJ pop=MK IOp(6/33=2,6/42=6) geom=check guess=read</span><br><span class="line"></span><br><span class="line">ch4-dot.gjf</span><br><span class="line"></span><br><span class="line">0 1</span><br></pre></td></tr></table></figure>
+<p>获取原子电荷和.mol2结构文件</p>
+<p>将ch4.gjf计算输出的.chk用formchek得到.fchk。.log文件另存为.mol2文件。</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line"># ch4-dot.gjf</span><br><span class="line"># Created by GaussView 6.0.16</span><br><span class="line"># ch4-dot.mol2</span><br><span class="line"></span><br><span class="line">#</span><br><span class="line">#</span><br><span class="line"></span><br><span class="line">@&lt;TRIPOS&gt;MOLECULE</span><br><span class="line">Molecule Name</span><br><span class="line">5 4</span><br><span class="line">SMALL</span><br><span class="line">NO_CHARGES</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">@&lt;TRIPOS&gt;ATOM</span><br><span class="line">1 C1    -0.0000     0.0000     0.0000 C</span><br><span class="line">2 H2     0.6347     0.6347     0.6347 H</span><br><span class="line">3 H3    -0.6347    -0.6347     0.6347 H</span><br><span class="line">4 H4    -0.6347     0.6347    -0.6347 H</span><br><span class="line">5 H5     0.6347    -0.6347    -0.6347 H</span><br><span class="line">@&lt;TRIPOS&gt;BOND</span><br><span class="line">1 1 2 1</span><br><span class="line">2 1 3 1</span><br><span class="line">3 1 4 1</span><br><span class="line">4 1 5 1</span><br></pre></td></tr></table></figure>
+<p>使用Multiwfn计算RESP电荷，输出的是.chg</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">Multiwfn ./ch4-dot.fchk  </span><br><span class="line">7 </span><br><span class="line">18 </span><br><span class="line">1  </span><br><span class="line">y </span><br><span class="line">0 </span><br><span class="line">0</span><br><span class="line">q</span><br></pre></td></tr></table></figure>
+<p>输出ch4-dot.chg</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">C     0.000000    0.000000    0.000000  -0.4449850568</span><br><span class="line">H     0.634724    0.634724    0.634724   0.1112462642</span><br><span class="line">H    -0.634724   -0.634724    0.634724   0.1112462642</span><br><span class="line">H    -0.634724    0.634724   -0.634724   0.1112462642</span><br><span class="line">H     0.634724   -0.634724   -0.634724   0.1112462642</span><br></pre></td></tr></table></figure>
+<p>使用sobtop生成.gro, .ipt, .top<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">sobtop ./ch4-dot.mol2</span><br><span class="line">7</span><br><span class="line">10</span><br><span class="line">./ch4-dot.chg</span><br><span class="line">0</span><br><span class="line">2</span><br><span class="line">1</span><br><span class="line">2</span><br><span class="line">4</span><br><span class="line">[Enter]</span><br><span class="line">[Enter]</span><br><span class="line">0</span><br></pre></td></tr></table></figure><br>生成ch4-dot.gro, ch4-dot.ipt, ch4-dot.top</p>
+<p>ch4-dot.gro<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">ch4-dot</span><br><span class="line">     5</span><br><span class="line">    1MOL     C1    1   0.000   0.000   0.000</span><br><span class="line">    1MOL     H2    2   0.063   0.063   0.063</span><br><span class="line">    1MOL     H3    3  -0.063  -0.063   0.063</span><br><span class="line">    1MOL     H4    4  -0.063   0.063  -0.063</span><br><span class="line">    1MOL     H5    5   0.063  -0.063  -0.063</span><br><span class="line">   0.00000   0.00000   0.00000   0.00000   0.00000   0.00000   0.00000   0.00000   0.00000</span><br></pre></td></tr></table></figure></p>
+<p>ch4-dot.ipt<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">; Created by Sobtop (http://sobereva.com/soft/sobtop) Version 1.0(dev5) on 2025-09-12</span><br><span class="line"></span><br><span class="line">[ atomtypes ]</span><br><span class="line">; name   at.num      mass       charge   ptype     sigma (nm)    epsilon (kJ/mol)</span><br><span class="line">c3           6    12.010736    0.000000    A      3.399670E-01    4.577296E-01</span><br><span class="line">hc           1     1.007941    0.000000    A      2.649533E-01    6.568880E-02</span><br><span class="line"></span><br><span class="line">[ moleculetype ]</span><br><span class="line">; name          nrexcl</span><br><span class="line">ch4-dot       3</span><br><span class="line"></span><br><span class="line">[ atoms ]</span><br><span class="line">;  Index   type   residue  resname   atom        cgnr     charge       mass</span><br><span class="line">     1     c3         1      MOL     C1            1   -0.44498506   12.010736</span><br><span class="line">     2     hc         1      MOL     H2            2    0.11124626    1.007941</span><br><span class="line">     3     hc         1      MOL     H3            3    0.11124626    1.007941</span><br><span class="line">     4     hc         1      MOL     H4            4    0.11124626    1.007941</span><br><span class="line">     5     hc         1      MOL     H5            5    0.11124626    1.007941</span><br><span class="line"> </span><br><span class="line">[ bonds ]</span><br><span class="line">; atom_i  atom_j  functype      r0 (nm)    k (kJ/mol/nm^2)</span><br><span class="line">    1       2         1        0.109690     2.766461E+05     ; C1-H2, prebuilt c3-hc</span><br><span class="line">    1       3         1        0.109690     2.766461E+05     ; C1-H3, prebuilt c3-hc</span><br><span class="line">    1       4         1        0.109690     2.766461E+05     ; C1-H4, prebuilt c3-hc</span><br><span class="line">    1       5         1        0.109690     2.766461E+05     ; C1-H5, prebuilt c3-hc</span><br><span class="line"> </span><br><span class="line">[ angles ]</span><br><span class="line">; atom_i  atom_j  atom_k  functype    a0 (Deg.)  k (kJ/mol/rad^2)</span><br><span class="line">    2       1       3         1       107.580      3.296992E+02     ; H2-C1-H3, prebuilt hc-c3-hc</span><br><span class="line">    2       1       4         1       107.580      3.296992E+02     ; H2-C1-H4, prebuilt hc-c3-hc</span><br><span class="line">    2       1       5         1       107.580      3.296992E+02     ; H2-C1-H5, prebuilt hc-c3-hc</span><br><span class="line">    3       1       4         1       107.580      3.296992E+02     ; H3-C1-H4, prebuilt hc-c3-hc</span><br><span class="line">    3       1       5         1       107.580      3.296992E+02     ; H3-C1-H5, prebuilt hc-c3-hc</span><br><span class="line">    4       1       5         1       107.580      3.296992E+02     ; H4-C1-H5, prebuilt hc-c3-hc</span><br><span class="line"></span><br><span class="line">; No pair needs to generate</span><br><span class="line"></span><br><span class="line">; No improper needs to generate</span><br></pre></td></tr></table></figure></p>
+<p>ch4-dot.top<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">; Created by Sobtop (http://sobereva.com/soft/sobtop) Version 1.0(dev5) on 2025-09-12</span><br><span class="line"></span><br><span class="line">[ defaults ]</span><br><span class="line">; nbfunc        comb-rule       gen-pairs       fudgeLJ    fudgeQQ</span><br><span class="line">     1              2              yes            0.5       0.8333</span><br><span class="line"></span><br><span class="line">#include &quot;ch4-dot.itp&quot;</span><br><span class="line"></span><br><span class="line">[ system ]</span><br><span class="line">ch4-dot</span><br><span class="line"></span><br><span class="line">[ molecules ]</span><br><span class="line">; Molecule      nmols</span><br><span class="line">ch4-dot     1</span><br></pre></td></tr></table></figure></p>
+<h1 id="构建盒子"><a href="#构建盒子" class="headerlink" title="构建盒子"></a>构建盒子</h1><p>先生成一个带一个CH4分子的盒子<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">gmx editconf -f ch4-dot.gro -o ch4-box.gro -bt cubic -box 2.3</span><br><span class="line"># -f 分子的结构文件 -o 盒子的结构文件 -bt 盒子类型 -box  盒子尺寸</span><br></pre></td></tr></table></figure></p>
+<p>往盒子里插入分子<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">gmx insert-molecules -f ch4-box.gro -o ch4-box.gro -ci ch4-dot.gro -nmol 299 -try 10000</span><br><span class="line">-f 旧盒子 -o 新盒子 -ci 插入的分子 -nmol 插入分子数 -try 尝试插入的最大次数</span><br></pre></td></tr></table></figure></p>
+<p>修改 ch4-dot.top, 将 [molecules] 中的的nmols 改成盒子里分子的数量<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">; Created by Sobtop (http://sobereva.com/soft/sobtop) Version 1.0(dev5) on 2025-09-12</span><br><span class="line"></span><br><span class="line">[ defaults ]</span><br><span class="line">; nbfunc        comb-rule       gen-pairs       fudgeLJ    fudgeQQ</span><br><span class="line">     1              2              yes            0.5       0.8333</span><br><span class="line"></span><br><span class="line">#include &quot;ch4-dot.itp&quot;</span><br><span class="line"></span><br><span class="line">[ system ]</span><br><span class="line">ch4-dot</span><br><span class="line"></span><br><span class="line">[ molecules ]</span><br><span class="line">; Molecule      nmols</span><br><span class="line">ch4-dot     300</span><br></pre></td></tr></table></figure></p>
+<h1 id="编写-mdp文件"><a href="#编写-mdp文件" class="headerlink" title="编写.mdp文件"></a>编写.mdp文件</h1><p>能量最小化<br>min.mdp<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">;define                   = -DFLEXIBLE</span><br><span class="line">integrator               = steep</span><br><span class="line">nsteps                   = 1000</span><br><span class="line"></span><br><span class="line">nstenergy                = 500</span><br><span class="line">nstlog                   = 500</span><br><span class="line">nstxout-compressed       = 1000</span><br><span class="line"></span><br><span class="line">constraint-algorithm     = lincs</span><br><span class="line">constraints              = h-bonds</span><br><span class="line"></span><br><span class="line">cutoff-scheme            = Verlet</span><br><span class="line"></span><br><span class="line">coulombtype              = PME</span><br><span class="line">rcoulomb                 = 1.0</span><br><span class="line"></span><br><span class="line">vdwtype                  = Cut-off</span><br><span class="line">rvdw                     = 1.0</span><br><span class="line">DispCorr                 = EnerPres</span><br></pre></td></tr></table></figure><br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">gmx grompp -f min.mdp -o ch4-box-min.tpr -c ch4-box.gro -p ch4-dot.top</span><br><span class="line">gmx mdrun -v -deffnm ch4-box-min</span><br></pre></td></tr></table></figure></p>
+<p>预平衡</p>
+<p>温度耦合NVT</p>
+<p>nvt.mdp<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">integrator               = md        </span><br><span class="line">dt                       = 0.002     ; 2 fs</span><br><span class="line">nsteps                   = 50000     ; 100 ps</span><br><span class="line"></span><br><span class="line">nstenergy                = 200</span><br><span class="line">nstlog                   = 2000</span><br><span class="line">nstxout-compressed       = 10000</span><br><span class="line"></span><br><span class="line">gen-vel                  = yes</span><br><span class="line">gen-temp                 = 298.15</span><br><span class="line"></span><br><span class="line">constraint-algorithm     = lincs</span><br><span class="line">constraints              = h-bonds</span><br><span class="line"></span><br><span class="line">cutoff-scheme            = Verlet</span><br><span class="line"></span><br><span class="line">coulombtype              = PME</span><br><span class="line">rcoulomb                 = 1.0</span><br><span class="line"></span><br><span class="line">vdwtype                  = Cut-off</span><br><span class="line">rvdw                     = 1.0</span><br><span class="line">DispCorr                 = EnerPres</span><br><span class="line"></span><br><span class="line">tcoupl                   = Nose-Hoover</span><br><span class="line">tc-grps                  = System</span><br><span class="line">tau-t                    = 2.0</span><br><span class="line">ref-t                    = 298.15</span><br><span class="line">nhchainlength            = 1</span><br></pre></td></tr></table></figure></p>
+<p>压力耦合NPT</p>
+<p>npt.mdp</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">integrator               = md        </span><br><span class="line">dt                       = 0.002     ; 2 fs</span><br><span class="line">nsteps                   = 500000    ; 1.0 ns</span><br><span class="line"></span><br><span class="line">nstenergy                = 200</span><br><span class="line">nstlog                   = 2000</span><br><span class="line">nstxout-compressed       = 10000</span><br><span class="line"></span><br><span class="line">continuation             = yes</span><br><span class="line">constraint-algorithm     = lincs</span><br><span class="line">constraints              = h-bonds</span><br><span class="line"></span><br><span class="line">cutoff-scheme            = Verlet</span><br><span class="line"></span><br><span class="line">coulombtype              = PME</span><br><span class="line">rcoulomb                 = 1.0</span><br><span class="line"></span><br><span class="line">vdwtype                  = Cut-off</span><br><span class="line">rvdw                     = 1.0</span><br><span class="line">DispCorr                 = EnerPres</span><br><span class="line"></span><br><span class="line">tcoupl                   = Nose-Hoover</span><br><span class="line">tc-grps                  = System</span><br><span class="line">tau-t                    = 2.0</span><br><span class="line">ref-t                    = 298.15</span><br><span class="line">nhchainlength            = 1</span><br><span class="line"></span><br><span class="line">pcoupl                   = Parrinello-Rahman </span><br><span class="line">tau_p                    = 4.0</span><br><span class="line">compressibility          = 4.46e-5</span><br><span class="line">ref_p                    = 1.0 </span><br></pre></td></tr></table></figure>
+]]></content>
+      <tags>
+        <tag>Gromacs</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Welcome To My Blog</title>
+    <url>/2025/04/29/Welcome-To-My-Blog/</url>
+    <content><![CDATA[<p>Welcome to TinyCube! This is my very first post.</p>
+]]></content>
+  </entry>
+  <entry>
     <title>Simulating Solvent Evaporation for Small-Molecule and Polymer Systems with GROMACS</title>
     <url>/2026/07/10/gromacs_evaporation/</url>
     <content><![CDATA[<h1 id="Simulating-Solvent-Evaporation-for-Small-Molecule-and-Polymer-Systems-with-GROMACS"><a href="#Simulating-Solvent-Evaporation-for-Small-Molecule-and-Polymer-Systems-with-GROMACS" class="headerlink" title="Simulating Solvent Evaporation for Small-Molecule and Polymer Systems with GROMACS"></a>Simulating Solvent Evaporation for Small-Molecule and Polymer Systems with GROMACS</h1><p>Solvent evaporation is one of those steps that’s easy to describe and annoying to simulate. Whether you’re building a small-molecule crystal, a dense amorphous film, or a polymer blend starting from solution, you eventually have to get rid of the solvent — and doing that fully atomistically is slow and expensive. The established trick is coarse-grained solvent evaporation: evaporate CG solvent molecules from an atomistic solute system until you’re left with the dense phase you actually care about, then back-map.</p>
@@ -154,47 +195,6 @@
       </tags>
   </entry>
   <entry>
-    <title>Gromacs CH4 Box Simulation</title>
-    <url>/2025/09/12/Gromacs_CH4_Box_Simulation/</url>
-    <content><![CDATA[<p>这里的内容主要是记录如何使用Gromacs进行水盒子的模拟。</p>
-<p>Gromacs的输入文件为.gro, .top, .mdp。</p>
-<h1 id="获取单个分子的几何文件-gro-拓扑文件-top"><a href="#获取单个分子的几何文件-gro-拓扑文件-top" class="headerlink" title="获取单个分子的几何文件.gro, 拓扑文件.top"></a>获取单个分子的几何文件.gro, 拓扑文件.top</h1><p>使用gaussview绘制CH4分子,</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">%chk=ch4.chk</span><br><span class="line"># B3LYP/def2SVP em=GD3BJ opt</span><br><span class="line"></span><br><span class="line">ch4.gjf</span><br><span class="line"></span><br><span class="line">0 1</span><br><span class="line"> C                 -1.82203704   -1.95200030   -0.87365150</span><br><span class="line"> H                 -1.46538262   -2.96081030   -0.87365150</span><br><span class="line"> H                 -1.46536420   -1.44760211    0.00000000</span><br><span class="line"> H                 -1.46536420   -1.44760211   -1.74730301</span><br><span class="line"> H                 -2.89203704   -1.95198712   -0.87365150</span><br><span class="line"></span><br></pre></td></tr></table></figure>
-<p>读取上一步的.chk文件做RESP计算，获取原子电荷</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">%oldchk=ch4.chk</span><br><span class="line">%chk=ch4-dot.chk</span><br><span class="line"># B3LYP/def2TZVP em=GD3BJ pop=MK IOp(6/33=2,6/42=6) geom=check guess=read</span><br><span class="line"></span><br><span class="line">ch4-dot.gjf</span><br><span class="line"></span><br><span class="line">0 1</span><br></pre></td></tr></table></figure>
-<p>获取原子电荷和.mol2结构文件</p>
-<p>将ch4.gjf计算输出的.chk用formchek得到.fchk。.log文件另存为.mol2文件。</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line"># ch4-dot.gjf</span><br><span class="line"># Created by GaussView 6.0.16</span><br><span class="line"># ch4-dot.mol2</span><br><span class="line"></span><br><span class="line">#</span><br><span class="line">#</span><br><span class="line"></span><br><span class="line">@&lt;TRIPOS&gt;MOLECULE</span><br><span class="line">Molecule Name</span><br><span class="line">5 4</span><br><span class="line">SMALL</span><br><span class="line">NO_CHARGES</span><br><span class="line"></span><br><span class="line"></span><br><span class="line">@&lt;TRIPOS&gt;ATOM</span><br><span class="line">1 C1    -0.0000     0.0000     0.0000 C</span><br><span class="line">2 H2     0.6347     0.6347     0.6347 H</span><br><span class="line">3 H3    -0.6347    -0.6347     0.6347 H</span><br><span class="line">4 H4    -0.6347     0.6347    -0.6347 H</span><br><span class="line">5 H5     0.6347    -0.6347    -0.6347 H</span><br><span class="line">@&lt;TRIPOS&gt;BOND</span><br><span class="line">1 1 2 1</span><br><span class="line">2 1 3 1</span><br><span class="line">3 1 4 1</span><br><span class="line">4 1 5 1</span><br></pre></td></tr></table></figure>
-<p>使用Multiwfn计算RESP电荷，输出的是.chg</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">Multiwfn ./ch4-dot.fchk  </span><br><span class="line">7 </span><br><span class="line">18 </span><br><span class="line">1  </span><br><span class="line">y </span><br><span class="line">0 </span><br><span class="line">0</span><br><span class="line">q</span><br></pre></td></tr></table></figure>
-<p>输出ch4-dot.chg</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">C     0.000000    0.000000    0.000000  -0.4449850568</span><br><span class="line">H     0.634724    0.634724    0.634724   0.1112462642</span><br><span class="line">H    -0.634724   -0.634724    0.634724   0.1112462642</span><br><span class="line">H    -0.634724    0.634724   -0.634724   0.1112462642</span><br><span class="line">H     0.634724   -0.634724   -0.634724   0.1112462642</span><br></pre></td></tr></table></figure>
-<p>使用sobtop生成.gro, .ipt, .top<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">sobtop ./ch4-dot.mol2</span><br><span class="line">7</span><br><span class="line">10</span><br><span class="line">./ch4-dot.chg</span><br><span class="line">0</span><br><span class="line">2</span><br><span class="line">1</span><br><span class="line">2</span><br><span class="line">4</span><br><span class="line">[Enter]</span><br><span class="line">[Enter]</span><br><span class="line">0</span><br></pre></td></tr></table></figure><br>生成ch4-dot.gro, ch4-dot.ipt, ch4-dot.top</p>
-<p>ch4-dot.gro<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">ch4-dot</span><br><span class="line">     5</span><br><span class="line">    1MOL     C1    1   0.000   0.000   0.000</span><br><span class="line">    1MOL     H2    2   0.063   0.063   0.063</span><br><span class="line">    1MOL     H3    3  -0.063  -0.063   0.063</span><br><span class="line">    1MOL     H4    4  -0.063   0.063  -0.063</span><br><span class="line">    1MOL     H5    5   0.063  -0.063  -0.063</span><br><span class="line">   0.00000   0.00000   0.00000   0.00000   0.00000   0.00000   0.00000   0.00000   0.00000</span><br></pre></td></tr></table></figure></p>
-<p>ch4-dot.ipt<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">; Created by Sobtop (http://sobereva.com/soft/sobtop) Version 1.0(dev5) on 2025-09-12</span><br><span class="line"></span><br><span class="line">[ atomtypes ]</span><br><span class="line">; name   at.num      mass       charge   ptype     sigma (nm)    epsilon (kJ/mol)</span><br><span class="line">c3           6    12.010736    0.000000    A      3.399670E-01    4.577296E-01</span><br><span class="line">hc           1     1.007941    0.000000    A      2.649533E-01    6.568880E-02</span><br><span class="line"></span><br><span class="line">[ moleculetype ]</span><br><span class="line">; name          nrexcl</span><br><span class="line">ch4-dot       3</span><br><span class="line"></span><br><span class="line">[ atoms ]</span><br><span class="line">;  Index   type   residue  resname   atom        cgnr     charge       mass</span><br><span class="line">     1     c3         1      MOL     C1            1   -0.44498506   12.010736</span><br><span class="line">     2     hc         1      MOL     H2            2    0.11124626    1.007941</span><br><span class="line">     3     hc         1      MOL     H3            3    0.11124626    1.007941</span><br><span class="line">     4     hc         1      MOL     H4            4    0.11124626    1.007941</span><br><span class="line">     5     hc         1      MOL     H5            5    0.11124626    1.007941</span><br><span class="line"> </span><br><span class="line">[ bonds ]</span><br><span class="line">; atom_i  atom_j  functype      r0 (nm)    k (kJ/mol/nm^2)</span><br><span class="line">    1       2         1        0.109690     2.766461E+05     ; C1-H2, prebuilt c3-hc</span><br><span class="line">    1       3         1        0.109690     2.766461E+05     ; C1-H3, prebuilt c3-hc</span><br><span class="line">    1       4         1        0.109690     2.766461E+05     ; C1-H4, prebuilt c3-hc</span><br><span class="line">    1       5         1        0.109690     2.766461E+05     ; C1-H5, prebuilt c3-hc</span><br><span class="line"> </span><br><span class="line">[ angles ]</span><br><span class="line">; atom_i  atom_j  atom_k  functype    a0 (Deg.)  k (kJ/mol/rad^2)</span><br><span class="line">    2       1       3         1       107.580      3.296992E+02     ; H2-C1-H3, prebuilt hc-c3-hc</span><br><span class="line">    2       1       4         1       107.580      3.296992E+02     ; H2-C1-H4, prebuilt hc-c3-hc</span><br><span class="line">    2       1       5         1       107.580      3.296992E+02     ; H2-C1-H5, prebuilt hc-c3-hc</span><br><span class="line">    3       1       4         1       107.580      3.296992E+02     ; H3-C1-H4, prebuilt hc-c3-hc</span><br><span class="line">    3       1       5         1       107.580      3.296992E+02     ; H3-C1-H5, prebuilt hc-c3-hc</span><br><span class="line">    4       1       5         1       107.580      3.296992E+02     ; H4-C1-H5, prebuilt hc-c3-hc</span><br><span class="line"></span><br><span class="line">; No pair needs to generate</span><br><span class="line"></span><br><span class="line">; No improper needs to generate</span><br></pre></td></tr></table></figure></p>
-<p>ch4-dot.top<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">; Created by Sobtop (http://sobereva.com/soft/sobtop) Version 1.0(dev5) on 2025-09-12</span><br><span class="line"></span><br><span class="line">[ defaults ]</span><br><span class="line">; nbfunc        comb-rule       gen-pairs       fudgeLJ    fudgeQQ</span><br><span class="line">     1              2              yes            0.5       0.8333</span><br><span class="line"></span><br><span class="line">#include &quot;ch4-dot.itp&quot;</span><br><span class="line"></span><br><span class="line">[ system ]</span><br><span class="line">ch4-dot</span><br><span class="line"></span><br><span class="line">[ molecules ]</span><br><span class="line">; Molecule      nmols</span><br><span class="line">ch4-dot     1</span><br></pre></td></tr></table></figure></p>
-<h1 id="构建盒子"><a href="#构建盒子" class="headerlink" title="构建盒子"></a>构建盒子</h1><p>先生成一个带一个CH4分子的盒子<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">gmx editconf -f ch4-dot.gro -o ch4-box.gro -bt cubic -box 2.3</span><br><span class="line"># -f 分子的结构文件 -o 盒子的结构文件 -bt 盒子类型 -box  盒子尺寸</span><br></pre></td></tr></table></figure></p>
-<p>往盒子里插入分子<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">gmx insert-molecules -f ch4-box.gro -o ch4-box.gro -ci ch4-dot.gro -nmol 299 -try 10000</span><br><span class="line">-f 旧盒子 -o 新盒子 -ci 插入的分子 -nmol 插入分子数 -try 尝试插入的最大次数</span><br></pre></td></tr></table></figure></p>
-<p>修改 ch4-dot.top, 将 [molecules] 中的的nmols 改成盒子里分子的数量<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">; Created by Sobtop (http://sobereva.com/soft/sobtop) Version 1.0(dev5) on 2025-09-12</span><br><span class="line"></span><br><span class="line">[ defaults ]</span><br><span class="line">; nbfunc        comb-rule       gen-pairs       fudgeLJ    fudgeQQ</span><br><span class="line">     1              2              yes            0.5       0.8333</span><br><span class="line"></span><br><span class="line">#include &quot;ch4-dot.itp&quot;</span><br><span class="line"></span><br><span class="line">[ system ]</span><br><span class="line">ch4-dot</span><br><span class="line"></span><br><span class="line">[ molecules ]</span><br><span class="line">; Molecule      nmols</span><br><span class="line">ch4-dot     300</span><br></pre></td></tr></table></figure></p>
-<h1 id="编写-mdp文件"><a href="#编写-mdp文件" class="headerlink" title="编写.mdp文件"></a>编写.mdp文件</h1><p>能量最小化<br>min.mdp<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">;define                   = -DFLEXIBLE</span><br><span class="line">integrator               = steep</span><br><span class="line">nsteps                   = 1000</span><br><span class="line"></span><br><span class="line">nstenergy                = 500</span><br><span class="line">nstlog                   = 500</span><br><span class="line">nstxout-compressed       = 1000</span><br><span class="line"></span><br><span class="line">constraint-algorithm     = lincs</span><br><span class="line">constraints              = h-bonds</span><br><span class="line"></span><br><span class="line">cutoff-scheme            = Verlet</span><br><span class="line"></span><br><span class="line">coulombtype              = PME</span><br><span class="line">rcoulomb                 = 1.0</span><br><span class="line"></span><br><span class="line">vdwtype                  = Cut-off</span><br><span class="line">rvdw                     = 1.0</span><br><span class="line">DispCorr                 = EnerPres</span><br></pre></td></tr></table></figure><br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">gmx grompp -f min.mdp -o ch4-box-min.tpr -c ch4-box.gro -p ch4-dot.top</span><br><span class="line">gmx mdrun -v -deffnm ch4-box-min</span><br></pre></td></tr></table></figure></p>
-<p>预平衡</p>
-<p>温度耦合NVT</p>
-<p>nvt.mdp<br><figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">integrator               = md        </span><br><span class="line">dt                       = 0.002     ; 2 fs</span><br><span class="line">nsteps                   = 50000     ; 100 ps</span><br><span class="line"></span><br><span class="line">nstenergy                = 200</span><br><span class="line">nstlog                   = 2000</span><br><span class="line">nstxout-compressed       = 10000</span><br><span class="line"></span><br><span class="line">gen-vel                  = yes</span><br><span class="line">gen-temp                 = 298.15</span><br><span class="line"></span><br><span class="line">constraint-algorithm     = lincs</span><br><span class="line">constraints              = h-bonds</span><br><span class="line"></span><br><span class="line">cutoff-scheme            = Verlet</span><br><span class="line"></span><br><span class="line">coulombtype              = PME</span><br><span class="line">rcoulomb                 = 1.0</span><br><span class="line"></span><br><span class="line">vdwtype                  = Cut-off</span><br><span class="line">rvdw                     = 1.0</span><br><span class="line">DispCorr                 = EnerPres</span><br><span class="line"></span><br><span class="line">tcoupl                   = Nose-Hoover</span><br><span class="line">tc-grps                  = System</span><br><span class="line">tau-t                    = 2.0</span><br><span class="line">ref-t                    = 298.15</span><br><span class="line">nhchainlength            = 1</span><br></pre></td></tr></table></figure></p>
-<p>压力耦合NPT</p>
-<p>npt.mdp</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">integrator               = md        </span><br><span class="line">dt                       = 0.002     ; 2 fs</span><br><span class="line">nsteps                   = 500000    ; 1.0 ns</span><br><span class="line"></span><br><span class="line">nstenergy                = 200</span><br><span class="line">nstlog                   = 2000</span><br><span class="line">nstxout-compressed       = 10000</span><br><span class="line"></span><br><span class="line">continuation             = yes</span><br><span class="line">constraint-algorithm     = lincs</span><br><span class="line">constraints              = h-bonds</span><br><span class="line"></span><br><span class="line">cutoff-scheme            = Verlet</span><br><span class="line"></span><br><span class="line">coulombtype              = PME</span><br><span class="line">rcoulomb                 = 1.0</span><br><span class="line"></span><br><span class="line">vdwtype                  = Cut-off</span><br><span class="line">rvdw                     = 1.0</span><br><span class="line">DispCorr                 = EnerPres</span><br><span class="line"></span><br><span class="line">tcoupl                   = Nose-Hoover</span><br><span class="line">tc-grps                  = System</span><br><span class="line">tau-t                    = 2.0</span><br><span class="line">ref-t                    = 298.15</span><br><span class="line">nhchainlength            = 1</span><br><span class="line"></span><br><span class="line">pcoupl                   = Parrinello-Rahman </span><br><span class="line">tau_p                    = 4.0</span><br><span class="line">compressibility          = 4.46e-5</span><br><span class="line">ref_p                    = 1.0 </span><br></pre></td></tr></table></figure>
-]]></content>
-      <tags>
-        <tag>Gromacs</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>Welcome To My Blog</title>
-    <url>/2025/04/29/Welcome-To-My-Blog/</url>
-    <content><![CDATA[<p>Welcome to TinyCube! This is my very first post.</p>
-]]></content>
-  </entry>
-  <entry>
     <title>Something about Linux</title>
     <url>/2024/09/01/about_linux/</url>
     <content><![CDATA[<h1 id="Network-share-between-Linux-servers-base-ssh"><a href="#Network-share-between-Linux-servers-base-ssh" class="headerlink" title="Network share between Linux servers (base ssh)"></a>Network share between Linux servers (base ssh)</h1><p><strong>Share Network</strong></p>
@@ -204,6 +204,547 @@
 ]]></content>
       <tags>
         <tag>Linux</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>rl_double_inverted_pendulum</title>
+    <url>/2025/09/12/rl/</url>
+    <content><![CDATA[<h1 id="双倒立摆强化学习：算法原理与本机运行结果"><a href="#双倒立摆强化学习：算法原理与本机运行结果" class="headerlink" title="双倒立摆强化学习：算法原理与本机运行结果"></a>双倒立摆强化学习：算法原理与本机运行结果</h1><blockquote>
+<p>本文对应仓库 <code>rl_double_inverted_pendulum</code>：用 4 种深度强化学习算法（PPO / DDPG / TD3 / SAC）训练一个”双倒立摆自平衡轮式机器人”。<br>第 1–8 节讲原理（MDP 建模、被控对象、奖励设计、四种算法的推导），第 9 节是<strong>本机实测</strong>的训练曲线与运行结果，第 10 节是调参记录。</p>
+</blockquote>
+<hr>
+<h2 id="1-问题建模：把控制问题写成-MDP"><a href="#1-问题建模：把控制问题写成-MDP" class="headerlink" title="1. 问题建模：把控制问题写成 MDP"></a>1. 问题建模：把控制问题写成 MDP</h2><p>强化学习把”控制”看成序贯决策问题，用马尔可夫决策过程（MDP）描述：</p>
+<script type="math/tex; mode=display">
+\mathcal{M} = \langle \mathcal{S}, \mathcal{A}, P, r, \gamma \rangle</script><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>要素</th>
+<th>本任务中的含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>状态 $s_t\in\mathbb{R}^6$</td>
+<td>$[\theta_w,\ \theta_1,\ \theta_2,\ \dot\theta_w,\ \dot\theta_1,\ \dot\theta_2]$：车轮转角、车身倾角、摆杆倾角及其角速度</td>
+</tr>
+<tr>
+<td>动作 $a_t\in[-1,1]$</td>
+<td>归一化的<strong>车轮公共加速度</strong>，乘以 1000 后作为左右轮的物理加速度</td>
+</tr>
+<tr>
+<td>转移 $P$</td>
+<td>由线性化动力学 $x_{k+1}=Gx_k+Hu_k$ 决定（确定性）</td>
+</tr>
+<tr>
+<td>奖励 $r_t$</td>
+<td>存活奖励 + 角度/角速度惩罚（见第 3 节）</td>
+</tr>
+<tr>
+<td>折扣 $\gamma$</td>
+<td>0.99</td>
+</tr>
+<tr>
+<td>回合</td>
+<td>最多 1000 步（$T_s=0.01\,\mathrm{s}$，即 10 s），$\lvert\theta_1\rvert&gt;90^\circ$ 或 $\lvert\theta_2\rvert&gt;90^\circ$ 提前终止</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>优化目标是最大化期望折扣回报：</p>
+<script type="math/tex; mode=display">
+J(\pi)=\mathbb{E}_{\tau\sim\pi}\Big[\sum_{t=0}^{T-1}\gamma^t r_t\Big]</script><blockquote>
+<p>注意：环境内部是 8 维状态（左右轮各一个转角、角速度），但因为左右轮由同一个加速度驱动且初始状态对称，观测时压缩为 6 维（取左轮量作为公共车轮量）。这是”观测投影”，不是降维近似。</p>
+</blockquote>
+<hr>
+<h2 id="2-被控对象：从拉格朗日方程到离散状态空间"><a href="#2-被控对象：从拉格朗日方程到离散状态空间" class="headerlink" title="2. 被控对象：从拉格朗日方程到离散状态空间"></a>2. 被控对象：从拉格朗日方程到离散状态空间</h2><h3 id="2-1-物理模型"><a href="#2-1-物理模型" class="headerlink" title="2.1 物理模型"></a>2.1 物理模型</h3><p>自平衡轮式机器人 + 二级倒立摆，参数取自仓库 <code>DEFAULT_PARAMS</code>：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>$m_1$</td>
+<td>车身质量</td>
+<td>0.9 kg</td>
+</tr>
+<tr>
+<td>$m_2$</td>
+<td>摆杆质量</td>
+<td>0.1 kg</td>
+</tr>
+<tr>
+<td>$r$</td>
+<td>车轮半径</td>
+<td>0.0335 m</td>
+</tr>
+<tr>
+<td>$L_1$</td>
+<td>车身长度</td>
+<td>0.126 m</td>
+</tr>
+<tr>
+<td>$L_2$</td>
+<td>摆杆长度</td>
+<td>0.390 m</td>
+</tr>
+<tr>
+<td>$I_1,I_2$</td>
+<td>绕质心转动惯量</td>
+<td>$\frac{1}{12}mL^2$</td>
+</tr>
+<tr>
+<td>$T_s$</td>
+<td>采样周期</td>
+<td>0.01 s</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>广义坐标取 $q=[\theta_l,\theta_r,\theta_1,\theta_2]^\top$（左轮、右轮、车身、摆杆）。对轮式倒立摆做拉格朗日建模，在竖直平衡点附近线性化后，可写成标准形式：</p>
+<script type="math/tex; mode=display">
+M\ddot q + Kq = Bu</script><p>仓库把 $M$ 记为 <code>p</code>、把”重力项 + 输入项”记为 <code>q</code>（4×10 的稀疏矩阵），然后</p>
+<script type="math/tex; mode=display">
+\text{temp}=p^{-1}q,\qquad
+A=\begin{bmatrix}0_{4}&I_4\\ \text{temp}[:,0{:}8]\end{bmatrix}_{8\times8},\qquad
+B=\begin{bmatrix}0_{4\times2}\\ \text{temp}[:,8{:}10]\end{bmatrix}_{8\times2}</script><p>其中 <code>p</code> 的关键项是耦合惯量矩阵：</p>
+<script type="math/tex; mode=display">
+p=\begin{bmatrix}
+1&0&0&0\\
+0&1&0&0\\
+\frac{r}{2}(m_1l_1+m_2L_1)&\frac{r}{2}(m_1l_1+m_2L_1)&m_1l_1^2+m_2L_1^2+I_1&m_2L_1l_2\\
+\frac{r}{2}m_2l_2&\frac{r}{2}m_2l_2&m_2L_1l_2&m_2l_2^2+I_2
+\end{bmatrix}</script><p>它体现了”车轮加速度 → 车身/摆杆角加速度”的动力学耦合：轮子给地面一个加速度，反作用力矩把两级摆扶正。</p>
+<h3 id="2-2-连续-→-离散（零阶保持）"><a href="#2-2-连续-→-离散（零阶保持）" class="headerlink" title="2.2 连续 → 离散（零阶保持）"></a>2.2 连续 → 离散（零阶保持）</h3><p>控制周期 $T_s=0.01\,\mathrm{s}$ 内动作保持不变（ZOH），离散化用矩阵指数精确求解：</p>
+<script type="math/tex; mode=display">
+\exp\left(\begin{bmatrix}A&B\\0&0\end{bmatrix}T_s\right)
+=\begin{bmatrix}G&H\\0&I\end{bmatrix}</script><p>于是</p>
+<script type="math/tex; mode=display">
+x_{k+1}=Gx_k+Hu_k,\qquad u_k=\begin{bmatrix}a_k\\ a_k\end{bmatrix}\cdot 1000</script><p>实现上就是 <code>scipy.linalg.expm</code>，<code>double_inverted_pendulum_env.py</code> 里 <code>_calculate_discrete_matrices()</code> 完成这件事，<code>G</code> 为 8×8、<code>H</code> 为 8×2。</p>
+<h3 id="2-3-为什么-RL-而不是-LQR？"><a href="#2-3-为什么-RL-而不是-LQR？" class="headerlink" title="2.3 为什么 RL 而不是 LQR？"></a>2.3 为什么 RL 而不是 LQR？</h3><p>这套模型是可线性化的，LQR 完全能解。用 RL 的价值在于：</p>
+<ol>
+<li>奖励可以任意写（比如”尽量少的车轮位移 + 尽量稳的姿态”这种多目标权衡），不用手工调 Q/R 权重；</li>
+<li>不需要精确模型即可换成非线性/带摩擦/带扰动的真实系统（本仓库仍用线性模型仿真，但接口是标准 Gymnasium，可平移到实机）；</li>
+<li>便于对比 on-policy / off-policy、确定性 / 随机策略等算法族在同一任务上的差异。</li>
+</ol>
+<hr>
+<h2 id="3-奖励函数：两种设计"><a href="#3-奖励函数：两种设计" class="headerlink" title="3. 奖励函数：两种设计"></a>3. 奖励函数：两种设计</h2><h3 id="reward-1（CartPole-式存活奖励，默认）"><a href="#reward-1（CartPole-式存活奖励，默认）" class="headerlink" title="reward_1（CartPole 式存活奖励，默认）"></a>reward_1（CartPole 式存活奖励，默认）</h3><script type="math/tex; mode=display">
+r_t=\underbrace{10}_{\text{alive}}-0.2\theta_1^2-0.2\theta_2^2-0.01\theta_w^2-0.01\dot\theta_1^2-0.01\dot\theta_2^2</script><ul>
+<li>只要没倒就给 10 分，因此”站稳并活满 1000 步”的回合回报约 <strong>10000</strong>；</li>
+<li>角度惩罚远大于角速度惩罚：优先把姿态拉回竖直，允许轮子缓慢移动；</li>
+<li>车轮转角 $\theta_w$ 的惩罚很轻（0.01），因为两轮自平衡车本来就要靠轮子前后移动来维持平衡，不能把位置钉死。</li>
+</ul>
+<p>终止时返回 0（不是负分），相当于”倒下就没有后续奖励”，这在 $\gamma=0.99$ 下等价于损失约 $\frac{10}{1-\gamma}=1000$ 的未来回报，梯度信号足够强。</p>
+<h3 id="reward-2（末端位置型）"><a href="#reward-2（末端位置型）" class="headerlink" title="reward_2（末端位置型）"></a>reward_2（末端位置型）</h3><script type="math/tex; mode=display">
+r_t=10-\Big[0.01\big(r\theta_w+L_1\sin\theta_1+L_2\sin\theta_2\big)^2
++\big(L_1\cos\theta_1+L_2\cos\theta_2-1.6(L_1+L_2)\big)^2\Big]
+-0.001\dot\theta_1^2-0.005\dot\theta_2^2</script><p>它直接惩罚”摆杆末端偏离目标高度/位置”的欧氏距离，物理意义更直观，但尺度大、更容易发散，训练难度更高。本仓库主结果用 reward_1（<code>--reward 0</code>）。</p>
+<hr>
+<h2 id="4-PPO（Proximal-Policy-Optimization）"><a href="#4-PPO（Proximal-Policy-Optimization）" class="headerlink" title="4. PPO（Proximal Policy Optimization）"></a>4. PPO（Proximal Policy Optimization）</h2><h3 id="4-1-策略梯度与重要性采样"><a href="#4-1-策略梯度与重要性采样" class="headerlink" title="4.1 策略梯度与重要性采样"></a>4.1 策略梯度与重要性采样</h3><p>策略梯度定理：</p>
+<script type="math/tex; mode=display">
+\nabla_\theta J=\mathbb{E}_{\pi_\theta}\big[\nabla_\theta\log\pi_\theta(a_t\mid s_t)\,\hat A_t\big]</script><p>一次采样只更新一步太浪费，于是用重要性采样复用旧策略 $\pi_{\theta_{old}}$ 的数据：</p>
+<script type="math/tex; mode=display">
+r_t(\theta)=\frac{\pi_\theta(a_t\mid s_t)}{\pi_{\theta_{old}}(a_t\mid s_t)}</script><h3 id="4-2-截断目标函数"><a href="#4-2-截断目标函数" class="headerlink" title="4.2 截断目标函数"></a>4.2 截断目标函数</h3><p>PPO 的核心是把”策略变化幅度”限制在信任域内，但不用 TRPO 的二阶优化，而是直接裁剪：</p>
+<script type="math/tex; mode=display">
+L^{CLIP}(\theta)=\mathbb{E}_t\Big[\min\big(r_t(\theta)\hat A_t,\ \mathrm{clip}(r_t(\theta),1-\epsilon,1+\epsilon)\hat A_t\big)\Big]</script><p>取 min 使得”优势为正时，奖励提升到 $1+\epsilon$ 就封顶；优势为负时，惩罚到 $1-\epsilon$ 就封顶”，避免一次更新把策略推太远。配套的总损失：</p>
+<script type="math/tex; mode=display">
+L=L^{CLIP}-c_1L^{VF}+c_2\,\mathcal{H}[\pi_\theta]</script><p>本仓库设置 $c_1=0.5$、$c_2=0$（无熵奖励）、$\epsilon=0.2$、梯度裁剪 0.5。</p>
+<h3 id="4-3-优势估计-GAE-λ"><a href="#4-3-优势估计-GAE-λ" class="headerlink" title="4.3 优势估计 GAE(λ)"></a>4.3 优势估计 GAE(λ)</h3><p>用 critic $V_\phi$ 做自举，TD 残差 $\delta_t=r_t+\gamma V(s_{t+1})-V(s_t)$，再做指数加权：</p>
+<script type="math/tex; mode=display">
+\hat A_t^{GAE}=\sum_{l=0}^{\infty}(\gamma\lambda)^l\delta_{t+l},\qquad \lambda=0.95</script><p>$\lambda=0$ 退化为单步 TD（偏差大、方差小），$\lambda=1$ 退化为蒙特卡洛（无偏、方差大），0.95 是常用折中。优势再做标准化（<code>normalize_advantage=True</code>）。</p>
+<h3 id="4-4-本仓库的-PPO-超参"><a href="#4-4-本仓库的-PPO-超参" class="headerlink" title="4.4 本仓库的 PPO 超参"></a>4.4 本仓库的 PPO 超参</h3><figure class="highlight python"><table><tr><td class="code"><pre><span class="line">learning_rate=<span class="number">3e-4</span>, n_steps=<span class="number">2048</span>, batch_size=<span class="number">512</span>, n_epochs=<span class="number">50</span>,</span><br><span class="line">gamma=<span class="number">0.99</span>, gae_lambda=<span class="number">0.95</span>, clip_range=<span class="number">0.2</span>, ent_coef=<span class="number">0.0</span>, vf_coef=<span class="number">0.5</span>,</span><br><span class="line">max_grad_norm=<span class="number">0.5</span>, total_timesteps=<span class="number">1.2e6</span>, MlpPolicy</span><br></pre></td></tr></table></figure>
+<p><code>n_steps=2048</code> 表示每次用 2048 步（约 2 个完整回合）的 on-policy 数据做多轮更新；<code>n_epochs</code> 是同一批数据重复训练的轮数。<br>本机一开始为了省时间把 <code>n_epochs</code> 降到 10，结果 40 万步时的回合长度只有 86（作者同配置是 215），<br>说明这个参数直接影响收敛速度，最终改回 50（吞吐从 ~750 降到 ~640 steps/s，只慢 17%，很划算）。</p>
+<h3 id="4-5-PPO-在本任务上的特点"><a href="#4-5-PPO-在本任务上的特点" class="headerlink" title="4.5 PPO 在本任务上的特点"></a>4.5 PPO 在本任务上的特点</h3><ul>
+<li><strong>on-policy</strong>：数据用完即弃，样本效率低于 off-policy，但实现简单、稳定；</li>
+<li>随机高斯策略，训练与推理都带噪声，部署时取均值动作；</li>
+<li>对奖励尺度敏感：本任务回报在 $10^4$ 量级，value loss 会很大（日志里 <code>value_loss</code> 常在上千），这是正常的，因为 critic 在拟合 10000 量级的回报。</li>
+</ul>
+<hr>
+<h2 id="5-DDPG（Deep-Deterministic-Policy-Gradient）"><a href="#5-DDPG（Deep-Deterministic-Policy-Gradient）" class="headerlink" title="5. DDPG（Deep Deterministic Policy Gradient）"></a>5. DDPG（Deep Deterministic Policy Gradient）</h2><p>DDPG 是”确定性策略梯度 + DQN 技巧”的组合，专为连续动作空间设计。</p>
+<h3 id="5-1-确定性策略梯度"><a href="#5-1-确定性策略梯度" class="headerlink" title="5.1 确定性策略梯度"></a>5.1 确定性策略梯度</h3><p>对确定性策略 $a=\mu_\theta(s)$，策略梯度为：</p>
+<script type="math/tex; mode=display">
+\nabla_\theta J=\mathbb{E}_{s\sim\mathcal{D}}\big[\nabla_a Q^{\mu}(s,a)\big|_{a=\mu_\theta(s)}\ \nabla_\theta\mu_\theta(s)\big]</script><p>即”沿着 critic 认为动作该增大的方向调整 actor”，无需对动作积分。</p>
+<h3 id="5-2-四个稳定化技巧"><a href="#5-2-四个稳定化技巧" class="headerlink" title="5.2 四个稳定化技巧"></a>5.2 四个稳定化技巧</h3><ol>
+<li><strong>经验回放</strong> $\mathcal{D}$：打破样本相关性（缓冲区 1e6）；</li>
+<li><strong>目标网络</strong>：$\theta’\leftarrow\tau\theta+(1-\tau)\theta’$，$\tau=0.005$，软更新让目标缓慢跟随；</li>
+<li><strong>探索噪声</strong>：行为策略加 Ornstein–Uhlenbeck / 高斯噪声（本仓库 <code>action_noise=None</code>，靠初始化与回放多样性探索，这也是 DDPG 在本任务上不如 TD3/SAC 的原因之一）；</li>
+<li><strong>批归一化</strong>（可选，本实现未用）。</li>
+</ol>
+<h3 id="5-3-目标值与损失"><a href="#5-3-目标值与损失" class="headerlink" title="5.3 目标值与损失"></a>5.3 目标值与损失</h3><script type="math/tex; mode=display">
+y_t=r_t+\gamma Q_{\phi'}(s_{t+1},\mu_{\theta'}(s_{t+1})),\qquad
+L(\phi)=\mathbb{E}\big[(Q_\phi(s_t,a_t)-y_t)^2\big]</script><p>DDPG 的已知问题是 <strong>Q 值过估计</strong>（max 操作 + 函数逼近误差），在训练后期容易”自信地错”，策略突然崩掉。TD3 就是针对这一点提出的。</p>
+<hr>
+<h2 id="6-TD3（Twin-Delayed-DDPG）"><a href="#6-TD3（Twin-Delayed-DDPG）" class="headerlink" title="6. TD3（Twin Delayed DDPG）"></a>6. TD3（Twin Delayed DDPG）</h2><p>TD3 在 DDPG 上打了三个补丁：</p>
+<h3 id="6-1-截断双-Q（Clipped-Double-Q-learning）"><a href="#6-1-截断双-Q（Clipped-Double-Q-learning）" class="headerlink" title="6.1 截断双 Q（Clipped Double Q-learning）"></a>6.1 截断双 Q（Clipped Double Q-learning）</h3><p>用两个独立的 critic $Q_{\phi_1},Q_{\phi_2}$，目标值取较小者：</p>
+<script type="math/tex; mode=display">
+y_t=r_t+\gamma\min_{i=1,2}Q_{\phi_i'}\big(s_{t+1},\tilde a\big)</script><p>过估计是”向上偏”的，取 min 把偏差往下压。</p>
+<h3 id="6-2-目标策略平滑（Target-Policy-Smoothing）"><a href="#6-2-目标策略平滑（Target-Policy-Smoothing）" class="headerlink" title="6.2 目标策略平滑（Target Policy Smoothing）"></a>6.2 目标策略平滑（Target Policy Smoothing）</h3><p>给目标动作加截断噪声，防止 critic 在动作维度的尖峰上过拟合：</p>
+<script type="math/tex; mode=display">
+\tilde a=\mathrm{clip}\big(\mu_{\theta'}(s_{t+1})+\mathrm{clip}(\epsilon,-c,c),\,a_{low},a_{high}\big),\quad
+\epsilon\sim\mathcal{N}(0,\sigma^2)</script><p>本仓库 $\sigma=0.2$（<code>target_policy_noise</code>）、$c=0.5$（<code>target_noise_clip</code>）。</p>
+<h3 id="6-3-延迟策略更新（Delayed-Policy-Update）"><a href="#6-3-延迟策略更新（Delayed-Policy-Update）" class="headerlink" title="6.3 延迟策略更新（Delayed Policy Update）"></a>6.3 延迟策略更新（Delayed Policy Update）</h3><p>critic 每步更新，actor（和目标网络）每 $d=2$ 步才更新一次（<code>policy_delay=2</code>）。理由是：critic 误差大时 actor 的梯度方向不可靠，先让 critic 收敛一点。</p>
+<p>此外 TD3 用<strong>确定性</strong>策略 + 高斯探索噪声，推理时直接用 $\mu_\theta(s)$。</p>
+<hr>
+<h2 id="7-SAC（Soft-Actor-Critic）"><a href="#7-SAC（Soft-Actor-Critic）" class="headerlink" title="7. SAC（Soft Actor-Critic）"></a>7. SAC（Soft Actor-Critic）</h2><h3 id="7-1-最大熵目标"><a href="#7-1-最大熵目标" class="headerlink" title="7.1 最大熵目标"></a>7.1 最大熵目标</h3><p>SAC 在回报里显式加入策略熵，鼓励”在能拿高回报的前提下尽量随机”：</p>
+<script type="math/tex; mode=display">
+J(\pi)=\sum_t\mathbb{E}\Big[r(s_t,a_t)+\alpha\,\mathcal{H}\big(\pi(\cdot\mid s_t)\big)\Big]</script><p>$\alpha$ 是温度系数。熵项有两个好处：探索更充分；多模态最优解时不会过早坍缩到某一个峰。</p>
+<h3 id="7-2-软-Q-与软贝尔曼方程"><a href="#7-2-软-Q-与软贝尔曼方程" class="headerlink" title="7.2 软 Q 与软贝尔曼方程"></a>7.2 软 Q 与软贝尔曼方程</h3><script type="math/tex; mode=display">
+Q(s_t,a_t)=r_t+\gamma\,\mathbb{E}_{s_{t+1}}\big[V(s_{t+1})\big],\qquad
+V(s)=\mathbb{E}_{a\sim\pi}\big[Q(s,a)-\alpha\log\pi(a\mid s)\big]</script><p>策略改进为”对 softmax 形式的能量分布做投影”：</p>
+<script type="math/tex; mode=display">
+\pi_{new}=\arg\min_{\pi'}\ D_{KL}\Big(\pi'(\cdot\mid s)\ \Big\|\ \frac{\exp(Q(s,\cdot)/\alpha)}{Z(s)}\Big)</script><h3 id="7-3-重参数化-双-Q"><a href="#7-3-重参数化-双-Q" class="headerlink" title="7.3 重参数化 + 双 Q"></a>7.3 重参数化 + 双 Q</h3><p>动作用重参数化技巧采样，梯度可以穿过采样：</p>
+<script type="math/tex; mode=display">
+a=\tanh\big(\mu_\theta(s)+\sigma_\theta(s)\odot\xi\big),\quad \xi\sim\mathcal{N}(0,I)</script><p>（tanh 把动作压到 $[-1,1]$，对应的 log-prob 要加上 $\log(1-\tanh^2 u)$ 的雅可比修正。）<br>critic 同样用双 Q 取 min，critic 损失：</p>
+<script type="math/tex; mode=display">
+L(\phi_i)=\mathbb{E}\big[(Q_{\phi_i}(s,a)-y)^2\big],\quad
+y=r+\gamma\big(\min_j Q_{\phi_j'}(s',a')-\alpha\log\pi_\theta(a'\mid s')\big)</script><h3 id="7-4-自动温度"><a href="#7-4-自动温度" class="headerlink" title="7.4 自动温度"></a>7.4 自动温度</h3><p>本仓库 <code>ent_coef=&quot;auto&quot;</code>，$\alpha$ 作为可学习参数，用目标熵 $\bar{\mathcal{H}}=-\dim(\mathcal{A})=-1$ 做约束：</p>
+<script type="math/tex; mode=display">
+L(\alpha)=\mathbb{E}\big[-\alpha\big(\log\pi_\theta(a\mid s)+\bar{\mathcal{H}}\big)\big]</script><p>动作空间只有 1 维，目标熵很小，所以 $\alpha$ 会自动降下来，训练后期策略接近确定性。</p>
+<h3 id="7-5-SAC-vs-PPO-的直觉差异"><a href="#7-5-SAC-vs-PPO-的直觉差异" class="headerlink" title="7.5 SAC vs PPO 的直觉差异"></a>7.5 SAC vs PPO 的直觉差异</h3><ul>
+<li>SAC 是 <strong>off-policy</strong>：数据进回放池反复用，样本效率高（本任务里通常 1e5~3e5 步就能学会）；</li>
+<li>但每步要做多次梯度更新（actor + 2 critic + 温度），<strong>单步计算量约为 PPO 的几十倍</strong>，在 CPU 上很吃亏；</li>
+<li>PPO 每步几乎不计算，靠”多采样”换稳定，在 CPU 上反而最快。</li>
+</ul>
+<hr>
+<h2 id="8-四种算法对比"><a href="#8-四种算法对比" class="headerlink" title="8. 四种算法对比"></a>8. 四种算法对比</h2><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>PPO</th>
+<th>DDPG</th>
+<th>TD3</th>
+<th>SAC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据来源</td>
+<td>on-policy</td>
+<td>off-policy</td>
+<td>off-policy</td>
+<td>off-policy</td>
+</tr>
+<tr>
+<td>策略类型</td>
+<td>随机（高斯）</td>
+<td>确定性</td>
+<td>确定性</td>
+<td>随机（高斯 + tanh）</td>
+</tr>
+<tr>
+<td>Critic</td>
+<td>1 个 V</td>
+<td>1 个 Q</td>
+<td>2 个 Q（取 min）</td>
+<td>2 个 Q（取 min）</td>
+</tr>
+<tr>
+<td>目标策略平滑</td>
+<td>—</td>
+<td>无</td>
+<td>有</td>
+<td>熵正则替代</td>
+</tr>
+<tr>
+<td>策略更新频率</td>
+<td>每批数据多轮</td>
+<td>每步</td>
+<td>每 2 步</td>
+<td>每步</td>
+</tr>
+<tr>
+<td>样本效率</td>
+<td>低</td>
+<td>中</td>
+<td>中高</td>
+<td>高</td>
+</tr>
+<tr>
+<td>稳定性</td>
+<td>高</td>
+<td>低（易过估计崩溃）</td>
+<td>中高</td>
+<td>高</td>
+</tr>
+<tr>
+<td>单步计算量</td>
+<td>极低</td>
+<td>中</td>
+<td>中</td>
+<td>高</td>
+</tr>
+<tr>
+<td>本任务表现（作者 GPU 结果）</td>
+<td>1000 步满回合</td>
+<td>1000 步满回合</td>
+<td>1000 步满回合</td>
+<td>1000 步满回合</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr>
+<h2 id="9-本机运行结果"><a href="#9-本机运行结果" class="headerlink" title="9. 本机运行结果"></a>9. 本机运行结果</h2><blockquote>
+<p>本节所有数字与图片均来自本机实际运行：Arch Linux / Intel i7-1065G7（4 核 8 线程）/ <strong>无可用 GPU</strong>，<br>torch 2.15.0+cpu、stable-baselines3 2.9.2、gymnasium 1.4.0。</p>
+</blockquote>
+<h3 id="9-1-实验设置"><a href="#9-1-实验设置" class="headerlink" title="9.1 实验设置"></a>9.1 实验设置</h3><ul>
+<li><strong>评测协议</strong>：每个模型跑 20 个 episode；初始角度在 ±10° 内均匀随机、初速度为 0；最长 1000 步；<br>动作用 <code>deterministic=True</code> 取确定性输出（PPO/SAC 取高斯均值）。</li>
+<li><strong>指标</strong>：成功率（活满 1000 步的回合占比）、平均回报、全程平均 |θ1| / |θ2|、平均动作幅值、单步推理耗时。</li>
+</ul>
+<h3 id="9-2-仓库自带预训练模型：4-个算法全部-100-成功"><a href="#9-2-仓库自带预训练模型：4-个算法全部-100-成功" class="headerlink" title="9.2 仓库自带预训练模型：4 个算法全部 100% 成功"></a>9.2 仓库自带预训练模型：4 个算法全部 100% 成功</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>算法</th>
+<th>成功率</th>
+<th>平均回报</th>
+<th>平均 \</th>
+<th>θ1\</th>
+<th></th>
+<th>平均 \</th>
+<th>θ2\</th>
+<th></th>
+<th>平均 \</th>
+<th>动作\</th>
+<th></th>
+<th>单步推理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PPO</td>
+<td>100%</td>
+<td>9977.9</td>
+<td>1.49°</td>
+<td>0.55°</td>
+<td>0.082</td>
+<td>0.50 ms</td>
+</tr>
+<tr>
+<td>SAC</td>
+<td>100%</td>
+<td>9986.1</td>
+<td>1.43°</td>
+<td>0.97°</td>
+<td>0.013</td>
+<td>1.05 ms</td>
+</tr>
+<tr>
+<td>TD3</td>
+<td>100%</td>
+<td>9952.3</td>
+<td>0.80°</td>
+<td>0.37°</td>
+<td>0.011</td>
+<td>0.73 ms</td>
+</tr>
+<tr>
+<td>DDPG</td>
+<td>100%</td>
+<td>9888.6</td>
+<td>1.67°</td>
+<td>0.76°</td>
+<td><strong>0.850</strong></td>
+<td>0.60 ms</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><img src="/image/rl/compare_algos.png" alt=""></p>
+<p>同一初始状态（θ1 = −10°、θ2 = +10°）下的定性差异：</p>
+<ul>
+<li><strong>TD3（绿）</strong>：约 0.6 s 收敛，动作 RMS 迅速降到 0，是四者里”控制品质”最好的；</li>
+<li><strong>SAC（橙）</strong>：平滑但略慢（约 1.5 s），控制能量略高；</li>
+<li><strong>PPO（蓝）</strong>：前 3.5 s 是 bang-bang 控制（动作反复打满 ±1），之后才安静下来；</li>
+<li><strong>DDPG（红）</strong>：前 4 s 大幅振荡，之后进入<strong>高频极限环</strong>——角度看似稳定，<br>但动作一直在满量程附近抖振（RMS ≈ 0.95），平均回报也因此最低（9889）。</li>
+</ul>
+<blockquote>
+<p>这说明”成功率 100%”并不等于”控制好”：同样的任务、同样满分，DDPG 学到的是一个靠抖振维持平衡的策略。<br>平均动作幅值 0.85 vs TD3 的 0.011，差了近 80 倍：一个在用力抖，一个几乎不发力。</p>
+</blockquote>
+<h3 id="9-3-本机从零训练"><a href="#9-3-本机从零训练" class="headerlink" title="9.3 本机从零训练"></a>9.3 本机从零训练</h3><p>训练预算（按本机 CPU 实测定，串行执行，避免线程争抢）：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>算法</th>
+<th>步数</th>
+<th>网络</th>
+<th>耗时</th>
+<th>吞吐</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PPO</td>
+<td>1,200,000</td>
+<td>[64, 64]（SB3 默认）</td>
+<td>31.1 min</td>
+<td>642 steps/s</td>
+</tr>
+<tr>
+<td>TD3</td>
+<td>350,000</td>
+<td>[64, 64]</td>
+<td>63.6 min</td>
+<td>91.7 steps/s</td>
+</tr>
+</tbody>
+</table>
+</div>
+<blockquote>
+<p>同样 35 万步，PPO 用了 9 分钟，TD3 用了 64 分钟——这就是 on-policy 与 off-policy 在 CPU 上的差距。</p>
+</blockquote>
+<p><strong>PPO 训练曲线</strong>（横轴环境步数，纵轴回合回报 / 回合长度）：</p>
+<p><img src="/image/rl/training_curve.png" alt=""></p>
+<p>这条曲线记录了一个典型现象：PPO 在 <strong>0.85M–0.95M 步</strong>达到峰值（回报 ≈ 10000），<br>随后在 <strong>1.0M 步之后突然崩掉</strong>（回合长度从 1000 掉到 300 左右）。<br>原因是 on-policy 的”策略—数据”耦合：策略一旦变差，采到的数据也变差，很难自己爬回来。<br>工程上的做法就是<strong>保存 checkpoint + 按验证集选模型</strong>，而不是无脑跑满步数：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>成功率</th>
+<th>平均回报</th>
+<th>平均 \</th>
+<th>θ1\</th>
+<th></th>
+<th>平均 \</th>
+<th>θ2\</th>
+<th></th>
+<th>平均 \</th>
+<th>动作\</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PPO @ 819,200 步（选中）</td>
+<td>100%</td>
+<td>9985.7</td>
+<td>1.25°</td>
+<td>0.86°</td>
+<td>0.019</td>
+</tr>
+<tr>
+<td>PPO @ 1,200,000 步（最终）</td>
+<td>30%</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><img src="/image/rl/state_plot.png" alt=""></p>
+<p><img src="/image/rl/frames.png" alt=""></p>
+<p><strong>TD3 的失败</strong>：同样 35 万步，TD3 的训练曲线在 30 万步爬到约 640 步/回合后又掉回 300 步，<br>评测最好只有 <strong>20%（±10°）/ 65%（±5°）</strong> 成功率。原因不是实现错误，而是资源不够：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>作者（GPU）</th>
+<th>本机（CPU）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>训练步数</td>
+<td>1,000,000</td>
+<td>350,000</td>
+</tr>
+<tr>
+<td>网络</td>
+<td>[400, 300]</td>
+<td>[64, 64]</td>
+</tr>
+<tr>
+<td>硬件</td>
+<td>GPU</td>
+<td>4 核 CPU，91 steps/s</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>我另外试过用 checkpoint 续训（650k 步）：SB3 的 <code>CheckpointCallback</code> 默认不保存 replay buffer，<br>续训后回放池为空，off-policy 相当于冷启动，96k 步里回合长度从 282 单调掉到 121，只能中止。<br><strong>教训</strong>：off-policy 做长时间训练时，要么一开始就把步数给够，要么显式保存 replay buffer<br>（<code>CheckpointCallback(save_replay_buffer=True)</code>）再续训。</p>
+<p><img src="/image/rl/training_curves_compare.png" alt=""></p>
+<h3 id="9-4-与作者-GPU-训练曲线的对照"><a href="#9-4-与作者-GPU-训练曲线的对照" class="headerlink" title="9.4 与作者 GPU 训练曲线的对照"></a>9.4 与作者 GPU 训练曲线的对照</h3><p>仓库里自带作者用 GPU 训练的 tensorboard 日志（每个算法 1M 步左右）。把它画出来（<code>./training_curves_compare.png</code>）：</p>
+<p><img src="/image/rl/training_curves_compare.png" alt=""></p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>算法</th>
+<th>收敛到满回合所需步数（作者 GPU）</th>
+<th>末段平均回报</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SAC</td>
+<td>≈ 0.30M</td>
+<td>9946</td>
+</tr>
+<tr>
+<td>TD3</td>
+<td>≈ 0.30–0.40M（中途有塌陷后恢复）</td>
+<td>9953</td>
+</tr>
+<tr>
+<td>DDPG</td>
+<td>≈ 0.45M</td>
+<td>9279（后期仍在抖）</td>
+</tr>
+<tr>
+<td>PPO</td>
+<td>≈ 0.80–0.90M</td>
+<td>9932</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>结论与第 8 节的定性分析一致：</p>
+<ol>
+<li><strong>样本效率</strong>：SAC &gt; TD3 &gt; DDPG &gt; PPO。SAC 用 30 万步就到满分，PPO 需要 3 倍以上；</li>
+<li><strong>单步计算量</strong>：PPO ≪ TD3 ≈ DDPG &lt; SAC。所以在纯 CPU 上，”PPO 最慢收敛但最快训练”——本机 PPO 每秒 642 步，<br>TD3 只有约 92 步/s，SAC 约 50 步/s；</li>
+<li><strong>稳定性</strong>：TD3 明显比 DDPG 稳（DDPG 在作者曲线里也一直没到 10000，且策略抖振）；</li>
+<li><strong>PPO 的方差最大</strong>：作者曲线平滑收敛，本机同配置却在 1.0M 步后塌陷，说明它对随机种子/超参很敏感。</li>
+</ol>
+<h3 id="9-5-结论"><a href="#9-5-结论" class="headerlink" title="9.5 结论"></a>9.5 结论</h3><ul>
+<li>这套环境 + SB3 的实现可以在纯 CPU 上复现：预训练模型 4/4 算法 100% 成功；</li>
+<li>从零训练时，PPO 需要 ~0.9M 步、TD3/SAC 需要 ~0.3–0.4M 步（作者 GPU 数据）才能稳定站住；<br>本机只给到 PPO 1.2M 步 / TD3 0.35M 步，PPO 练成、TD3 没练成，与预算完全吻合；</li>
+<li>评测不能只看回报，还要看<strong>控制能量</strong>：DDPG 的”满分抖振解”在仿真里成功，在真机上不可用。</li>
+</ul>
+<hr>
+<h2 id="10-调参与工程经验"><a href="#10-调参与工程经验" class="headerlink" title="10. 调参与工程经验"></a>10. 调参与工程经验</h2><ol>
+<li><strong>奖励尺度决定 critic 的量级</strong>。存活奖励 10/步、回合 1000 步 ⇒ 回报约 1e4，value loss 会显得”很大”，这不代表训练失败；判断收敛要看 <code>rollout/ep_rew_mean</code> 与 <code>rollout/ep_len_mean</code>。</li>
+<li><strong>off-policy 在 CPU 上极慢</strong>。TD3/SAC 每环境步要做一次（或多次）反向传播，本机 TD3 实测每步约 11 ms（91 步/s），而 PPO 每步只有前向（642 步/s）。想在本机快速出结果，优先 PPO 或缩小网络。</li>
+<li><strong>网络宽度是”速度—容量”的权衡</strong>。SB3 的 TD3/DDPG 默认 <code>net_arch=[400,300]</code>，在 CPU 上单次更新约 50 ms；改成 <code>[64,64]</code> 后快约 5 倍，但本机实验里 TD3 也因此更难收敛——省下来的时间最后又还给了收敛性。</li>
+<li><strong>评估必须用确定性动作</strong>（<code>model.predict(obs, deterministic=True)</code>），否则 SAC/PPO 的探索噪声会让成功率虚低。</li>
+<li><strong>初始状态分布决定难度</strong>。作者脚本用 ±15° 训练、±10°/±5° 测试；训练充分的策略在 ±10° 也能 100%（见 9.2），但没收敛的策略把测试角度放宽到 ±5° 也只是从 20% 提到 65%（见 9.3），并不能”救”回来。</li>
+<li><strong>并行训练要小心</strong>。本机 4 物理核，同时跑 4 个训练任务时每个只有单独运行时的 ~1/5 速度（线程争抢 + 笔记本省电模式把频率压到 1 GHz），串行反而更快。</li>
+<li><strong>断点续训必须连 replay buffer 一起存</strong>。SB3 的 <code>CheckpointCallback</code> 默认 <code>save_replay_buffer=False</code>，off-policy 算法续训时回放池为空、相当于冷启动；本机 TD3 续训 96k 步就从 282 步单调掉到 121 步。踩上这个坑，前面几小时的训练基本白费。</li>
+</ol>
+<hr>
+<h2 id="11-参考文献"><a href="#11-参考文献" class="headerlink" title="11. 参考文献"></a>11. 参考文献</h2><ol>
+<li>Sutton, R. S., &amp; Barto, A. G. <em>Reinforcement Learning: An Introduction</em> (2nd ed.). MIT Press, 2018.</li>
+<li>Schulman, J., Wolski, F., Dhariwal, P., Radford, A., &amp; Klimov, O. <em>Proximal Policy Optimization Algorithms</em>. arXiv:1707.06347, 2017.</li>
+<li>Schulman, J., Moritz, P., Levine, S., Jordan, M., &amp; Abbeel, P. <em>High-Dimensional Continuous Control Using Generalized Advantage Estimation</em>. ICLR 2016, arXiv:1506.02438.</li>
+<li>Lillicrap, T. P., et al. <em>Continuous Control with Deep Reinforcement Learning</em>. ICLR 2016, arXiv:1509.02971.</li>
+<li>Fujimoto, S., van Hoof, H., &amp; Meger, D. <em>Addressing Function Approximation Error in Actor-Critic Methods</em>. ICML 2018, arXiv:1802.09477.</li>
+<li>Haarnoja, T., Zhou, A., Abbeel, P., &amp; Levine, S. <em>Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor</em>. ICML 2018, arXiv:1801.01290.</li>
+<li>Haarnoja, T., et al. <em>Soft Actor-Critic Algorithms and Applications</em>. arXiv:1812.05905, 2018.</li>
+<li>Raffin, A., et al. <em>Stable-Baselines3: Reliable Reinforcement Learning Implementations</em>. JMLR 22(268), 2021.</li>
+</ol>
+]]></content>
+      <tags>
+        <tag>rl</tag>
       </tags>
   </entry>
 </search>
