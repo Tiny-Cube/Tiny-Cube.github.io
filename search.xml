@@ -42,159 +42,6 @@
 ]]></content>
   </entry>
   <entry>
-    <title>Simulating Solvent Evaporation for Small-Molecule and Polymer Systems with GROMACS</title>
-    <url>/2026/07/10/gromacs_evaporation/</url>
-    <content><![CDATA[<h1 id="Simulating-Solvent-Evaporation-for-Small-Molecule-and-Polymer-Systems-with-GROMACS"><a href="#Simulating-Solvent-Evaporation-for-Small-Molecule-and-Polymer-Systems-with-GROMACS" class="headerlink" title="Simulating Solvent Evaporation for Small-Molecule and Polymer Systems with GROMACS"></a>Simulating Solvent Evaporation for Small-Molecule and Polymer Systems with GROMACS</h1><p>Solvent evaporation is one of those steps that’s easy to describe and annoying to simulate. Whether you’re building a small-molecule crystal, a dense amorphous film, or a polymer blend starting from solution, you eventually have to get rid of the solvent — and doing that fully atomistically is slow and expensive. The established trick is coarse-grained solvent evaporation: evaporate CG solvent molecules from an atomistic solute system until you’re left with the dense phase you actually care about, then back-map.</p>
-<p>This post introduces a small tool I’ve been working on — <a href="https://github.com/Tiny-Cube/evaporation"><code>Tiny-Cube/evaporation</code></a> — which extends the classic solvent-evaporation protocol with <strong>multi-component solvents governed by Raoult’s law</strong>, a <strong>namelist-style control file</strong>, and <strong>two evaporation modes</strong>. It is <strong>system-agnostic</strong>: the solutes can be small molecules, oligomers, or polymers — the tool only cares about which <code>.itp</code> files are solvents (<code>SOL</code>, evaporated) and which are solutes (<code>MOL</code>, kept).</p>
-<h2 id="Background"><a href="#Background" class="headerlink" title="Background"></a>Background</h2><p>The tool is derived from the evaporation protocol described in:</p>
-<blockquote>
-<p>R. Alessandri, J. J. Uusitalo, A. H. de Vries, R. W. A. Havenith, S. J. Marrink,<br>“Bulk Heterojunction Morphologies with Atomistic Resolution from Coarse-Grain Solvent Evaporation Simulations”, <em>J. Am. Chem. Soc.</em> <strong>2017</strong>, 139, 3697–3705.<br><a href="https://doi.org/10.1021/jacs.6b11717">DOI: 10.1021/jacs.6b11717</a></p>
-</blockquote>
-<p>The original implementation is available at <a href="https://github.com/ricalessandri/evaporate">ricalessandri/evaporate</a>. If you use this code, please cite the paper above.</p>
-<h2 id="What’s-new"><a href="#What’s-new" class="headerlink" title="What’s new"></a>What’s new</h2><p>Compared to the original, this version adds three things:</p>
-<ul>
-<li><strong>Raoult’s law–based multi-component solvent support</strong> — evaporate several solvent species at once, with each component’s partial pressure computed from its liquid-phase mole fraction and saturated vapor pressure, (p_i = x_i \, p_i^{\text{sat}}).</li>
-<li><strong>A namelist-style control file</strong> (<code>evaporate.dat</code>) instead of positional CLI arguments.</li>
-<li><strong>Two evaporation modes</strong> — <code>random</code> (count-based) and <code>range</code> (spatial / region-based).</li>
-</ul>
-<p>The multi-component part is the one I’m most excited about. Real solvents are rarely pure, and the <em>order</em> in which components evaporate strongly affects the structure you end up with. Raoult’s law gives a physically motivated way to let the composition evolve naturally: high-vapor-pressure, high-mole-fraction components leave first, and the mixture composition drifts as it dries.</p>
-<h2 id="Applicability-small-molecules-and-polymers"><a href="#Applicability-small-molecules-and-polymers" class="headerlink" title="Applicability: small molecules and polymers"></a>Applicability: small molecules and polymers</h2><p>The tool makes no assumption about solute chemistry or molecular weight. The only distinction it enforces is:</p>
-<ul>
-<li><strong><code>SOL</code></strong> — solvents, i.e. species that are evaporated over the cycles.</li>
-<li><strong><code>MOL</code></strong> — solutes, i.e. species that are copied through untouched (their <code>[molecules]</code> counts in the <code>.top</code> stay fixed).</li>
-</ul>
-<p>So the same workflow applies to:</p>
-<ul>
-<li><strong>Small-molecule systems</strong> — e.g. an organic semiconductor, a dye, or a drug molecule dissolved in one or more solvents, dried down to a dense amorphous or crystalline film.</li>
-<li><strong>Polymer / oligomer systems</strong> — e.g. a polymer blend cast from a solvent mixture, where the polymer chains are listed under <code>MOL</code> and only the solvents under <code>SOL</code> are removed.</li>
-<li><strong>Mixed systems</strong> — small-molecule additives plus polymers as solutes, with any number of solvent components.</li>
-</ul>
-<p>A couple of practical notes for larger solutes:</p>
-<ul>
-<li>The removal step operates on <strong>whole residues</strong> identified by residue number + residue name in the <code>.gro</code>, so a polymer chain must be represented as residues the tool can identify and leave alone. Since polymers go under <code>MOL</code>, they are never touched by the evaporation step — only the <code>.top</code> bookkeeping is updated, and <code>MOL</code> counts are unchanged.</li>
-<li>Very long chains make the per-cycle NPT equilibration the expensive part, not the evaporation logic. The control file lets you point <code>NPT_MDP</code> / <code>RUN_MDP</code> at whatever equilibration and production settings your system needs.</li>
-<li>If you want a solute to be <em>partially</em> retained (e.g. a plasticizer or a high-boiling additive), you can put it under <code>SOL</code> with <code>PRESS = 0</code>, which makes it non-evaporating while still letting it participate in the mole-fraction bookkeeping.</li>
-</ul>
-<h2 id="Requirements"><a href="#Requirements" class="headerlink" title="Requirements"></a>Requirements</h2><ul>
-<li><a href="https://www.gromacs.org/">GROMACS</a> (<code>gmx</code> on <code>PATH</code>, or set <code>GROMPP</code>/<code>MDRUN</code> in the control file)</li>
-<li>bash with standard tools (<code>awk</code>, <code>sed</code>)</li>
-</ul>
-<h2 id="Quick-start"><a href="#Quick-start" class="headerlink" title="Quick start"></a>Quick start</h2><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">./evaporate.sh evaporate.dat          <span class="comment"># run</span></span><br><span class="line">./evaporate.sh evaporate.dat --check  <span class="comment"># validate + print summary, no run</span></span><br><span class="line">./evaporate.sh --<span class="built_in">help</span>                 <span class="comment"># usage</span></span><br></pre></td></tr></table></figure>
-<p>The control file is the single command-line argument (plus an optional flag). Runtime files created in the run directory:</p>
-<div class="table-container">
-<table>
-<thead>
-<tr>
-<th>file</th>
-<th>description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>evaporate.log</code></td>
-<td>full run log (stdout + stderr)</td>
-</tr>
-<tr>
-<td><code>evaporate.state</code></td>
-<td>restart state (<code>STEP</code> + <code>PHASE</code>: <code>prep</code>/<code>run</code>/<code>done</code>/<code>evaporation_done</code>); used by <code>JOB=restart</code></td>
-</tr>
-<tr>
-<td><code>step*</code></td>
-<td>one folder per evaporation cycle</td>
-</tr>
-</tbody>
-</table>
-</div>
-<h2 id="The-control-file"><a href="#The-control-file" class="headerlink" title="The control file"></a>The control file</h2><p>The control file uses namelist-style sections (<code>&amp;name ... /</code>). <code>#</code> comments are allowed on any line.</p>
-<h3 id="amp-input"><a href="#amp-input" class="headerlink" title="&amp;input"></a><code>&amp;input</code></h3><figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&amp;input</span><br><span class="line">GRO = grofile.gro</span><br><span class="line">MOL = mol1.itp, mol2.itp   # solutes (never evaporated) — small molecules, oligomers, polymers</span><br><span class="line">SOL = sol1.itp, sol2.itp   # solvents (evaporated)</span><br><span class="line">TOP = topfile.top</span><br><span class="line">JOB = start                 # start | restart</span><br><span class="line">EVA_TYPE = random           # random | range</span><br><span class="line">/</span><br></pre></td></tr></table></figure>
-<ul>
-<li><code>MOL</code> — solute <code>.itp</code> files (copied; their <code>[molecules]</code> counts are unchanged). Can be small molecules, oligomers, or polymers.</li>
-<li><code>SOL</code> — solvent <code>.itp</code> files (evaporated).</li>
-<li><code>JOB</code> — <code>start</code> for a new run, <code>restart</code> to resume an unfinished run.</li>
-<li><code>EVA_TYPE</code> — evaporation mode: <code>random</code> or <code>range</code>.</li>
-</ul>
-<h3 id="amp-constant"><a href="#amp-constant" class="headerlink" title="&amp;constant"></a><code>&amp;constant</code></h3><figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&amp;constant</span><br><span class="line">NMAX = 700</span><br><span class="line">RATIO = 0.01</span><br><span class="line">PRESS = 8.00, 7.00</span><br><span class="line">THRESHOLD = 9000</span><br><span class="line">EVA_LINEAR = 100</span><br><span class="line">END = 0</span><br><span class="line">CLEAR_SOL = NO</span><br><span class="line">X_MIN = 0</span><br><span class="line">X_MAX = 0.8</span><br><span class="line">Y_MIN = 0</span><br><span class="line">Y_MAX = 0.8</span><br><span class="line">Z_MIN = 0</span><br><span class="line">Z_MAX = 0.8</span><br><span class="line">CENTER = YES</span><br><span class="line">/</span><br></pre></td></tr></table></figure>
-<ul>
-<li><code>NMAX</code> — maximum number of evaporation cycles.</li>
-<li><code>RATIO</code> — in <code>random</code> mode, the reference evaporation fraction per step (<code>r_ref</code>, e.g. <code>0.01</code> = 1%). The <strong>first solvent</strong> in <code>SOL</code> is the reference and evaporates at this rate. When it dries up, the reference cascades to the next solvent that still has molecules.</li>
-<li><code>PRESS</code> — saturated vapor pressure of each solvent (comma-separated, in <code>SOL</code> order). A solvent’s rate is <code>r_i = r_ref * (p_i * x_i) / (p_ref * x_ref)</code>, where <code>x_i</code> is its current mole fraction and <code>p_ref</code>/<code>x_ref</code> belong to the current reference solvent. <code>PRESS = 0</code> makes a solvent non-evaporating (useful for high-boiling additives you want to retain).</li>
-<li><code>THRESHOLD</code> — below this many molecules, a solvent switches to the linear rate.</li>
-<li><code>EVA_LINEAR</code> — linear evaporation rate (molecules/step) used below <code>THRESHOLD</code>. The reference solvent evaporates this many molecules per step; other solvents scale by the same pressure formula: <code>ev_i = EVA_LINEAR × (p_i·N_i)/(p_ref·n_ref)</code>.</li>
-<li><code>END</code> — stop when the total remaining solvent is ≤ <code>END</code>.</li>
-<li><code>CLEAR_SOL</code> — <code>YES</code> removes all remaining solvent in a final step.</li>
-<li><code>X_MIN..Z_MAX</code> — in <code>range</code> mode, the fraction of the box kept in each dimension.</li>
-<li><code>CENTER</code> — <code>YES</code> recenters molecules before region-based evaporation.</li>
-</ul>
-<h3 id="amp-parameters"><a href="#amp-parameters" class="headerlink" title="&amp;parameters"></a><code>&amp;parameters</code></h3><p>Arbitrary <code>KEY = value</code> pairs. Every key becomes a shell variable usable in <code>&amp;flow</code> as <script type="math/tex">KEY`. Values may reference other parameters with `</script> (for example <code>FLAGS_0 = -ntmpi 1 -ntomp $CPUS -nb gpu</code>). Relative paths (values containing <code>/</code>) are resolved against the directory where the script is run, so they keep working after the script enters each <code>step*</code> folder.</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&amp;parameters</span><br><span class="line">GROMPP = gmx grompp</span><br><span class="line">MDRUN = gmx mdrun</span><br><span class="line">RUN_MDP = ../../mdp/run.mdp</span><br><span class="line">NPT_MDP = ../../mdp/eq_NPT.mdp</span><br><span class="line">CPUS = 24</span><br><span class="line">GPU = 5</span><br><span class="line">FLAGS_0 = -ntmpi 1 -ntomp $CPUS -nb gpu</span><br><span class="line">FLAGS_1 = -pme gpu -dlb no -bonded gpu -gpu_id $GPU</span><br><span class="line">FLAGS_2 = -update gpu</span><br><span class="line">/</span><br></pre></td></tr></table></figure>
-<p>Add any extra MDP (or other variable) here and reference it in <code>&amp;flow</code>:</p>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">SHEAR_MDP = ../../mdp/shear.mdp</span><br></pre></td></tr></table></figure>
-<h3 id="amp-flow"><a href="#amp-flow" class="headerlink" title="&amp;flow"></a><code>&amp;flow</code></h3><p>Named command blocks executed at the right points. Blocks are <code>eval</code>‘d, so <code>$VAR</code> references expand. Four blocks are used by the script:</p>
-<div class="table-container">
-<table>
-<thead>
-<tr>
-<th>block</th>
-<th>when it runs</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>step000</code></td>
-<td>initial <code>grompp</code> + <code>mdrun</code> of the un-evaporated system</td>
-</tr>
-<tr>
-<td><code>stepxxx</code></td>
-<td>per-cycle NPT equilibration + production <code>grompp</code> input</td>
-</tr>
-<tr>
-<td><code>run</code></td>
-<td>production <code>mdrun</code> (normal)</td>
-</tr>
-<tr>
-<td><code>run_cpi</code></td>
-<td>production <code>mdrun</code> restarted from a checkpoint (<code>-cpi</code>)</td>
-</tr>
-</tbody>
-</table>
-</div>
-<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&amp;flow</span><br><span class="line"></span><br><span class="line">step000</span><br><span class="line">&#123;</span><br><span class="line">$GROMPP -f $RUN_MDP -p SYSTEM_step000.top -c &quot;$GRO_BASE&quot; -o run_step000.tpr -po run_step000.mdp -maxwarn 10</span><br><span class="line">wait</span><br><span class="line">$MDRUN $FLAGS_0 $FLAGS_1 -s run_step000.tpr -deffnm run_step000</span><br><span class="line">wait</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">stepxxx</span><br><span class="line">&#123;</span><br><span class="line">$GROMPP -f $NPT_MDP -p SYSTEM_step$j.top -c start_step$j.gro -o NPT_step$j.tpr -po NPT_step$j.mdp -maxwarn 10</span><br><span class="line">wait</span><br><span class="line">$MDRUN $FLAGS_0 $FLAGS_1 $FLAGS_2 -s NPT_step$j.tpr -deffnm NPT_step$j</span><br><span class="line">wait</span><br><span class="line">$GROMPP -f $RUN_MDP -p SYSTEM_step$j.top -c NPT_step$j.gro -o run_step$j.tpr -po run_step$j.mdp -maxwarn 10</span><br><span class="line">wait</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">run</span><br><span class="line">&#123;</span><br><span class="line">$MDRUN $FLAGS_0 $FLAGS_1 $FLAGS_2 -s run_step$j.tpr -deffnm run_step$j</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">run_cpi</span><br><span class="line">&#123;</span><br><span class="line">$MDRUN $FLAGS_0 $FLAGS_1 $FLAGS_2 -cpi run_step$&#123;j&#125;_prev.cpt -s run_step$j.tpr -deffnm run_step$j</span><br><span class="line">&#125;</span><br><span class="line">/</span><br></pre></td></tr></table></figure>
-<h2 id="Evaporation-modes"><a href="#Evaporation-modes" class="headerlink" title="Evaporation modes"></a>Evaporation modes</h2><h3 id="random-original"><a href="#random-original" class="headerlink" title="random (original)"></a><code>random</code> (original)</h3><p>Randomly removes a computed number of whole solvent molecules each cycle, following the <code>RATIO</code> / <code>THRESHOLD</code> / <code>EVA_LINEAR</code> schedule. A molecule is identified by residue number + residue name and removed as a complete residue.</p>
-<h3 id="range-spatial"><a href="#range-spatial" class="headerlink" title="range (spatial)"></a><code>range</code> (spatial)</h3><p>Keeps only solvent molecules inside the central box <code>[X_MIN·Lx, X_MAX·Lx] × [Y_MIN·Ly, Y_MAX·Ly] × [Z_MIN·Lz, Z_MAX·Lz]</code> and removes the rest, using <code>gmx trjconv</code> / <code>gmx editconf</code> / <code>gmx select</code>. When <code>CENTER = YES</code>, molecules are first moved to the box center (<code>trjconv -pbc mol</code> + <code>editconf -c</code>).</p>
-<h2 id="A-note-on-Raoult’s-law-and-the-rate-formula"><a href="#A-note-on-Raoult’s-law-and-the-rate-formula" class="headerlink" title="A note on Raoult’s law and the rate formula"></a>A note on Raoult’s law and the rate formula</h2><p>It’s worth being precise here, because it’s easy to conflate the two. Raoult’s law itself is simply:</p>
-<p>[<br>p_i = x_i \, p_i^{\text{sat}}<br>]</p>
-<p>i.e. a component’s partial pressure is its liquid mole fraction times its pure-component saturated vapor pressure. The <em>rate</em> formula used by this tool,</p>
-<p>[<br>r_i = r_{\text{ref}} \, \frac{p_i \, x_i}{p_{\text{ref}} \, x_{\text{ref}}}<br>]</p>
-<p>is an <strong>empirical allocation rule built on top of Raoult’s law</strong>, not Raoult’s law itself. It says: component (i) evaporates at a reference rate scaled by the ratio of its pressure-weighted mole fraction to that of the current reference solvent. The <code>PRESS</code> values in <code>&amp;constant</code> feed the saturated vapor pressures; the mole fractions (x_i) are recomputed each cycle from the current counts. Setting <code>PRESS = 0</code> for a component makes it non-evaporating, which is handy for a high-boiling additive you want to keep in the system.</p>
-<h2 id="Notes-and-gotchas"><a href="#Notes-and-gotchas" class="headerlink" title="Notes and gotchas"></a>Notes and gotchas</h2><ul>
-<li>The <strong>moleculetype name</strong> is read from each solvent itp’s <code>[moleculetype]</code> section and is used to update the <code>[molecules]</code> counts in the <code>.top</code>. The <strong>residue name</strong> (from <code>[atoms]</code>, column 4) is used to count/delete atoms in the <code>.gro</code>. The two can differ — this trips people up.</li>
-<li>The <code>.gro</code>, <code>.top</code>, and <code>.itp</code> files are expected relative to the directory where the script is run.</li>
-<li>The control file is validated with <code>--check</code>; run that first if you’re unsure about parameter expansion.</li>
-</ul>
-<h2 id="Getting-it"><a href="#Getting-it" class="headerlink" title="Getting it"></a>Getting it</h2><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">git <span class="built_in">clone</span> https://github.com/Tiny-Cube/evaporation.git</span><br><span class="line"><span class="built_in">cd</span> evaporation</span><br><span class="line">./evaporate.sh evaporate.dat --check</span><br></pre></td></tr></table></figure>
-<h2 id="License"><a href="#License" class="headerlink" title="License"></a>License</h2><p>Apache License 2.0. Copyright 2026 Tiny-Cube. This project is a derivative of <a href="https://github.com/ricalessandri/evaporate">ricalessandri/evaporate</a> (Apache License 2.0, Copyright 2018 University of Groningen). See <a href="LICENSE">LICENSE</a>.</p>
-<hr>
-<p><em>If you use this code in published work, please cite Alessandri et al., JACS 2017, 139, 3697–3705 (DOI: 10.1021/jacs.6b11717).</em></p>
-]]></content>
-      <tags>
-        <tag>Gromacs, evaporation, multi-component solvent</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>xtb</title>
-    <url>/2026/01/15/xtb/</url>
-    <content><![CDATA[<p>xtb 构象搜索</p>
-<p>需要文件<br>.xyz<br>.inp</p>
-<p><a href="https://www.chainbot.top/2025/01/25/xtb-molclus/">https://www.chainbot.top/2025/01/25/xtb-molclus/</a></p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">$md</span><br><span class="line">   temp= 400  # in K</span><br><span class="line">   time= 500.0  # in ps</span><br><span class="line">   dump= 50.0  # in fs</span><br><span class="line">   step=  1.0  # in fs</span><br><span class="line">   hmass=1 # do not change mass of hydrogens</span><br><span class="line">   shake=1 # constraint X-H bonds</span><br><span class="line">$end</span><br></pre></td></tr></table></figure>
-<p>一般只需要调整温度和时长即可，要根据具体的分子结构来调整参数。比如说有的分子在高温下容易分解，这时候可以延长模拟时间。在运行的过程中，将产生的xtb.trj文件复制出来，后缀改为xyz，使用VMD或者pymol查看分子动力学运行的情况。</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">xtb 分子名称.xyz --input md.inp --omd --gfn 0 --chrg 0</span><br></pre></td></tr></table></figure>
-]]></content>
-      <tags>
-        <tag>Gromacs</tag>
-      </tags>
-  </entry>
-  <entry>
     <title>Something about Linux</title>
     <url>/2024/09/01/about_linux/</url>
     <content><![CDATA[<h1 id="Network-share-between-Linux-servers-base-ssh"><a href="#Network-share-between-Linux-servers-base-ssh" class="headerlink" title="Network share between Linux servers (base ssh)"></a>Network share between Linux servers (base ssh)</h1><p><strong>Share Network</strong></p>
@@ -745,6 +592,159 @@ L(\alpha)=\mathbb{E}\big[-\alpha\big(\log\pi_\theta(a\mid s)+\bar{\mathcal{H}}\b
 ]]></content>
       <tags>
         <tag>rl</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>xtb</title>
+    <url>/2026/01/15/xtb/</url>
+    <content><![CDATA[<p>xtb 构象搜索</p>
+<p>需要文件<br>.xyz<br>.inp</p>
+<p><a href="https://www.chainbot.top/2025/01/25/xtb-molclus/">https://www.chainbot.top/2025/01/25/xtb-molclus/</a></p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">$md</span><br><span class="line">   temp= 400  # in K</span><br><span class="line">   time= 500.0  # in ps</span><br><span class="line">   dump= 50.0  # in fs</span><br><span class="line">   step=  1.0  # in fs</span><br><span class="line">   hmass=1 # do not change mass of hydrogens</span><br><span class="line">   shake=1 # constraint X-H bonds</span><br><span class="line">$end</span><br></pre></td></tr></table></figure>
+<p>一般只需要调整温度和时长即可，要根据具体的分子结构来调整参数。比如说有的分子在高温下容易分解，这时候可以延长模拟时间。在运行的过程中，将产生的xtb.trj文件复制出来，后缀改为xyz，使用VMD或者pymol查看分子动力学运行的情况。</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">xtb 分子名称.xyz --input md.inp --omd --gfn 0 --chrg 0</span><br></pre></td></tr></table></figure>
+]]></content>
+      <tags>
+        <tag>Gromacs</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Simulating Solvent Evaporation for Small-Molecule and Polymer Systems with GROMACS</title>
+    <url>/2026/07/10/gromacs_evaporation/</url>
+    <content><![CDATA[<h1 id="Simulating-Solvent-Evaporation-for-Small-Molecule-and-Polymer-Systems-with-GROMACS"><a href="#Simulating-Solvent-Evaporation-for-Small-Molecule-and-Polymer-Systems-with-GROMACS" class="headerlink" title="Simulating Solvent Evaporation for Small-Molecule and Polymer Systems with GROMACS"></a>Simulating Solvent Evaporation for Small-Molecule and Polymer Systems with GROMACS</h1><p>Solvent evaporation is one of those steps that’s easy to describe and annoying to simulate. Whether you’re building a small-molecule crystal, a dense amorphous film, or a polymer blend starting from solution, you eventually have to get rid of the solvent — and doing that fully atomistically is slow and expensive. The established trick is coarse-grained solvent evaporation: evaporate CG solvent molecules from an atomistic solute system until you’re left with the dense phase you actually care about, then back-map.</p>
+<p>This post introduces a small tool I’ve been working on — <a href="https://github.com/Tiny-Cube/evaporation"><code>Tiny-Cube/evaporation</code></a> — which extends the classic solvent-evaporation protocol with <strong>multi-component solvents governed by Raoult’s law</strong>, a <strong>namelist-style control file</strong>, and <strong>two evaporation modes</strong>. It is <strong>system-agnostic</strong>: the solutes can be small molecules, oligomers, or polymers — the tool only cares about which <code>.itp</code> files are solvents (<code>SOL</code>, evaporated) and which are solutes (<code>MOL</code>, kept).</p>
+<h2 id="Background"><a href="#Background" class="headerlink" title="Background"></a>Background</h2><p>The tool is derived from the evaporation protocol described in:</p>
+<blockquote>
+<p>R. Alessandri, J. J. Uusitalo, A. H. de Vries, R. W. A. Havenith, S. J. Marrink,<br>“Bulk Heterojunction Morphologies with Atomistic Resolution from Coarse-Grain Solvent Evaporation Simulations”, <em>J. Am. Chem. Soc.</em> <strong>2017</strong>, 139, 3697–3705.<br><a href="https://doi.org/10.1021/jacs.6b11717">DOI: 10.1021/jacs.6b11717</a></p>
+</blockquote>
+<p>The original implementation is available at <a href="https://github.com/ricalessandri/evaporate">ricalessandri/evaporate</a>. If you use this code, please cite the paper above.</p>
+<h2 id="What’s-new"><a href="#What’s-new" class="headerlink" title="What’s new"></a>What’s new</h2><p>Compared to the original, this version adds three things:</p>
+<ul>
+<li><strong>Raoult’s law–based multi-component solvent support</strong> — evaporate several solvent species at once, with each component’s partial pressure computed from its liquid-phase mole fraction and saturated vapor pressure, (p_i = x_i \, p_i^{\text{sat}}).</li>
+<li><strong>A namelist-style control file</strong> (<code>evaporate.dat</code>) instead of positional CLI arguments.</li>
+<li><strong>Two evaporation modes</strong> — <code>random</code> (count-based) and <code>range</code> (spatial / region-based).</li>
+</ul>
+<p>The multi-component part is the one I’m most excited about. Real solvents are rarely pure, and the <em>order</em> in which components evaporate strongly affects the structure you end up with. Raoult’s law gives a physically motivated way to let the composition evolve naturally: high-vapor-pressure, high-mole-fraction components leave first, and the mixture composition drifts as it dries.</p>
+<h2 id="Applicability-small-molecules-and-polymers"><a href="#Applicability-small-molecules-and-polymers" class="headerlink" title="Applicability: small molecules and polymers"></a>Applicability: small molecules and polymers</h2><p>The tool makes no assumption about solute chemistry or molecular weight. The only distinction it enforces is:</p>
+<ul>
+<li><strong><code>SOL</code></strong> — solvents, i.e. species that are evaporated over the cycles.</li>
+<li><strong><code>MOL</code></strong> — solutes, i.e. species that are copied through untouched (their <code>[molecules]</code> counts in the <code>.top</code> stay fixed).</li>
+</ul>
+<p>So the same workflow applies to:</p>
+<ul>
+<li><strong>Small-molecule systems</strong> — e.g. an organic semiconductor, a dye, or a drug molecule dissolved in one or more solvents, dried down to a dense amorphous or crystalline film.</li>
+<li><strong>Polymer / oligomer systems</strong> — e.g. a polymer blend cast from a solvent mixture, where the polymer chains are listed under <code>MOL</code> and only the solvents under <code>SOL</code> are removed.</li>
+<li><strong>Mixed systems</strong> — small-molecule additives plus polymers as solutes, with any number of solvent components.</li>
+</ul>
+<p>A couple of practical notes for larger solutes:</p>
+<ul>
+<li>The removal step operates on <strong>whole residues</strong> identified by residue number + residue name in the <code>.gro</code>, so a polymer chain must be represented as residues the tool can identify and leave alone. Since polymers go under <code>MOL</code>, they are never touched by the evaporation step — only the <code>.top</code> bookkeeping is updated, and <code>MOL</code> counts are unchanged.</li>
+<li>Very long chains make the per-cycle NPT equilibration the expensive part, not the evaporation logic. The control file lets you point <code>NPT_MDP</code> / <code>RUN_MDP</code> at whatever equilibration and production settings your system needs.</li>
+<li>If you want a solute to be <em>partially</em> retained (e.g. a plasticizer or a high-boiling additive), you can put it under <code>SOL</code> with <code>PRESS = 0</code>, which makes it non-evaporating while still letting it participate in the mole-fraction bookkeeping.</li>
+</ul>
+<h2 id="Requirements"><a href="#Requirements" class="headerlink" title="Requirements"></a>Requirements</h2><ul>
+<li><a href="https://www.gromacs.org/">GROMACS</a> (<code>gmx</code> on <code>PATH</code>, or set <code>GROMPP</code>/<code>MDRUN</code> in the control file)</li>
+<li>bash with standard tools (<code>awk</code>, <code>sed</code>)</li>
+</ul>
+<h2 id="Quick-start"><a href="#Quick-start" class="headerlink" title="Quick start"></a>Quick start</h2><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">./evaporate.sh evaporate.dat          <span class="comment"># run</span></span><br><span class="line">./evaporate.sh evaporate.dat --check  <span class="comment"># validate + print summary, no run</span></span><br><span class="line">./evaporate.sh --<span class="built_in">help</span>                 <span class="comment"># usage</span></span><br></pre></td></tr></table></figure>
+<p>The control file is the single command-line argument (plus an optional flag). Runtime files created in the run directory:</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>file</th>
+<th>description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>evaporate.log</code></td>
+<td>full run log (stdout + stderr)</td>
+</tr>
+<tr>
+<td><code>evaporate.state</code></td>
+<td>restart state (<code>STEP</code> + <code>PHASE</code>: <code>prep</code>/<code>run</code>/<code>done</code>/<code>evaporation_done</code>); used by <code>JOB=restart</code></td>
+</tr>
+<tr>
+<td><code>step*</code></td>
+<td>one folder per evaporation cycle</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="The-control-file"><a href="#The-control-file" class="headerlink" title="The control file"></a>The control file</h2><p>The control file uses namelist-style sections (<code>&amp;name ... /</code>). <code>#</code> comments are allowed on any line.</p>
+<h3 id="amp-input"><a href="#amp-input" class="headerlink" title="&amp;input"></a><code>&amp;input</code></h3><figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&amp;input</span><br><span class="line">GRO = grofile.gro</span><br><span class="line">MOL = mol1.itp, mol2.itp   # solutes (never evaporated) — small molecules, oligomers, polymers</span><br><span class="line">SOL = sol1.itp, sol2.itp   # solvents (evaporated)</span><br><span class="line">TOP = topfile.top</span><br><span class="line">JOB = start                 # start | restart</span><br><span class="line">EVA_TYPE = random           # random | range</span><br><span class="line">/</span><br></pre></td></tr></table></figure>
+<ul>
+<li><code>MOL</code> — solute <code>.itp</code> files (copied; their <code>[molecules]</code> counts are unchanged). Can be small molecules, oligomers, or polymers.</li>
+<li><code>SOL</code> — solvent <code>.itp</code> files (evaporated).</li>
+<li><code>JOB</code> — <code>start</code> for a new run, <code>restart</code> to resume an unfinished run.</li>
+<li><code>EVA_TYPE</code> — evaporation mode: <code>random</code> or <code>range</code>.</li>
+</ul>
+<h3 id="amp-constant"><a href="#amp-constant" class="headerlink" title="&amp;constant"></a><code>&amp;constant</code></h3><figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&amp;constant</span><br><span class="line">NMAX = 700</span><br><span class="line">RATIO = 0.01</span><br><span class="line">PRESS = 8.00, 7.00</span><br><span class="line">THRESHOLD = 9000</span><br><span class="line">EVA_LINEAR = 100</span><br><span class="line">END = 0</span><br><span class="line">CLEAR_SOL = NO</span><br><span class="line">X_MIN = 0</span><br><span class="line">X_MAX = 0.8</span><br><span class="line">Y_MIN = 0</span><br><span class="line">Y_MAX = 0.8</span><br><span class="line">Z_MIN = 0</span><br><span class="line">Z_MAX = 0.8</span><br><span class="line">CENTER = YES</span><br><span class="line">/</span><br></pre></td></tr></table></figure>
+<ul>
+<li><code>NMAX</code> — maximum number of evaporation cycles.</li>
+<li><code>RATIO</code> — in <code>random</code> mode, the reference evaporation fraction per step (<code>r_ref</code>, e.g. <code>0.01</code> = 1%). The <strong>first solvent</strong> in <code>SOL</code> is the reference and evaporates at this rate. When it dries up, the reference cascades to the next solvent that still has molecules.</li>
+<li><code>PRESS</code> — saturated vapor pressure of each solvent (comma-separated, in <code>SOL</code> order). A solvent’s rate is <code>r_i = r_ref * (p_i * x_i) / (p_ref * x_ref)</code>, where <code>x_i</code> is its current mole fraction and <code>p_ref</code>/<code>x_ref</code> belong to the current reference solvent. <code>PRESS = 0</code> makes a solvent non-evaporating (useful for high-boiling additives you want to retain).</li>
+<li><code>THRESHOLD</code> — below this many molecules, a solvent switches to the linear rate.</li>
+<li><code>EVA_LINEAR</code> — linear evaporation rate (molecules/step) used below <code>THRESHOLD</code>. The reference solvent evaporates this many molecules per step; other solvents scale by the same pressure formula: <code>ev_i = EVA_LINEAR × (p_i·N_i)/(p_ref·n_ref)</code>.</li>
+<li><code>END</code> — stop when the total remaining solvent is ≤ <code>END</code>.</li>
+<li><code>CLEAR_SOL</code> — <code>YES</code> removes all remaining solvent in a final step.</li>
+<li><code>X_MIN..Z_MAX</code> — in <code>range</code> mode, the fraction of the box kept in each dimension.</li>
+<li><code>CENTER</code> — <code>YES</code> recenters molecules before region-based evaporation.</li>
+</ul>
+<h3 id="amp-parameters"><a href="#amp-parameters" class="headerlink" title="&amp;parameters"></a><code>&amp;parameters</code></h3><p>Arbitrary <code>KEY = value</code> pairs. Every key becomes a shell variable usable in <code>&amp;flow</code> as <script type="math/tex">KEY`. Values may reference other parameters with `</script> (for example <code>FLAGS_0 = -ntmpi 1 -ntomp $CPUS -nb gpu</code>). Relative paths (values containing <code>/</code>) are resolved against the directory where the script is run, so they keep working after the script enters each <code>step*</code> folder.</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&amp;parameters</span><br><span class="line">GROMPP = gmx grompp</span><br><span class="line">MDRUN = gmx mdrun</span><br><span class="line">RUN_MDP = ../../mdp/run.mdp</span><br><span class="line">NPT_MDP = ../../mdp/eq_NPT.mdp</span><br><span class="line">CPUS = 24</span><br><span class="line">GPU = 5</span><br><span class="line">FLAGS_0 = -ntmpi 1 -ntomp $CPUS -nb gpu</span><br><span class="line">FLAGS_1 = -pme gpu -dlb no -bonded gpu -gpu_id $GPU</span><br><span class="line">FLAGS_2 = -update gpu</span><br><span class="line">/</span><br></pre></td></tr></table></figure>
+<p>Add any extra MDP (or other variable) here and reference it in <code>&amp;flow</code>:</p>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">SHEAR_MDP = ../../mdp/shear.mdp</span><br></pre></td></tr></table></figure>
+<h3 id="amp-flow"><a href="#amp-flow" class="headerlink" title="&amp;flow"></a><code>&amp;flow</code></h3><p>Named command blocks executed at the right points. Blocks are <code>eval</code>‘d, so <code>$VAR</code> references expand. Four blocks are used by the script:</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>block</th>
+<th>when it runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>step000</code></td>
+<td>initial <code>grompp</code> + <code>mdrun</code> of the un-evaporated system</td>
+</tr>
+<tr>
+<td><code>stepxxx</code></td>
+<td>per-cycle NPT equilibration + production <code>grompp</code> input</td>
+</tr>
+<tr>
+<td><code>run</code></td>
+<td>production <code>mdrun</code> (normal)</td>
+</tr>
+<tr>
+<td><code>run_cpi</code></td>
+<td>production <code>mdrun</code> restarted from a checkpoint (<code>-cpi</code>)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<figure class="highlight text"><table><tr><td class="code"><pre><span class="line">&amp;flow</span><br><span class="line"></span><br><span class="line">step000</span><br><span class="line">&#123;</span><br><span class="line">$GROMPP -f $RUN_MDP -p SYSTEM_step000.top -c &quot;$GRO_BASE&quot; -o run_step000.tpr -po run_step000.mdp -maxwarn 10</span><br><span class="line">wait</span><br><span class="line">$MDRUN $FLAGS_0 $FLAGS_1 -s run_step000.tpr -deffnm run_step000</span><br><span class="line">wait</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">stepxxx</span><br><span class="line">&#123;</span><br><span class="line">$GROMPP -f $NPT_MDP -p SYSTEM_step$j.top -c start_step$j.gro -o NPT_step$j.tpr -po NPT_step$j.mdp -maxwarn 10</span><br><span class="line">wait</span><br><span class="line">$MDRUN $FLAGS_0 $FLAGS_1 $FLAGS_2 -s NPT_step$j.tpr -deffnm NPT_step$j</span><br><span class="line">wait</span><br><span class="line">$GROMPP -f $RUN_MDP -p SYSTEM_step$j.top -c NPT_step$j.gro -o run_step$j.tpr -po run_step$j.mdp -maxwarn 10</span><br><span class="line">wait</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">run</span><br><span class="line">&#123;</span><br><span class="line">$MDRUN $FLAGS_0 $FLAGS_1 $FLAGS_2 -s run_step$j.tpr -deffnm run_step$j</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">run_cpi</span><br><span class="line">&#123;</span><br><span class="line">$MDRUN $FLAGS_0 $FLAGS_1 $FLAGS_2 -cpi run_step$&#123;j&#125;_prev.cpt -s run_step$j.tpr -deffnm run_step$j</span><br><span class="line">&#125;</span><br><span class="line">/</span><br></pre></td></tr></table></figure>
+<h2 id="Evaporation-modes"><a href="#Evaporation-modes" class="headerlink" title="Evaporation modes"></a>Evaporation modes</h2><h3 id="random-original"><a href="#random-original" class="headerlink" title="random (original)"></a><code>random</code> (original)</h3><p>Randomly removes a computed number of whole solvent molecules each cycle, following the <code>RATIO</code> / <code>THRESHOLD</code> / <code>EVA_LINEAR</code> schedule. A molecule is identified by residue number + residue name and removed as a complete residue.</p>
+<h3 id="range-spatial"><a href="#range-spatial" class="headerlink" title="range (spatial)"></a><code>range</code> (spatial)</h3><p>Keeps only solvent molecules inside the central box <code>[X_MIN·Lx, X_MAX·Lx] × [Y_MIN·Ly, Y_MAX·Ly] × [Z_MIN·Lz, Z_MAX·Lz]</code> and removes the rest, using <code>gmx trjconv</code> / <code>gmx editconf</code> / <code>gmx select</code>. When <code>CENTER = YES</code>, molecules are first moved to the box center (<code>trjconv -pbc mol</code> + <code>editconf -c</code>).</p>
+<h2 id="A-note-on-Raoult’s-law-and-the-rate-formula"><a href="#A-note-on-Raoult’s-law-and-the-rate-formula" class="headerlink" title="A note on Raoult’s law and the rate formula"></a>A note on Raoult’s law and the rate formula</h2><p>It’s worth being precise here, because it’s easy to conflate the two. Raoult’s law itself is simply:</p>
+<p>[<br>p_i = x_i \, p_i^{\text{sat}}<br>]</p>
+<p>i.e. a component’s partial pressure is its liquid mole fraction times its pure-component saturated vapor pressure. The <em>rate</em> formula used by this tool,</p>
+<p>[<br>r_i = r_{\text{ref}} \, \frac{p_i \, x_i}{p_{\text{ref}} \, x_{\text{ref}}}<br>]</p>
+<p>is an <strong>empirical allocation rule built on top of Raoult’s law</strong>, not Raoult’s law itself. It says: component (i) evaporates at a reference rate scaled by the ratio of its pressure-weighted mole fraction to that of the current reference solvent. The <code>PRESS</code> values in <code>&amp;constant</code> feed the saturated vapor pressures; the mole fractions (x_i) are recomputed each cycle from the current counts. Setting <code>PRESS = 0</code> for a component makes it non-evaporating, which is handy for a high-boiling additive you want to keep in the system.</p>
+<h2 id="Notes-and-gotchas"><a href="#Notes-and-gotchas" class="headerlink" title="Notes and gotchas"></a>Notes and gotchas</h2><ul>
+<li>The <strong>moleculetype name</strong> is read from each solvent itp’s <code>[moleculetype]</code> section and is used to update the <code>[molecules]</code> counts in the <code>.top</code>. The <strong>residue name</strong> (from <code>[atoms]</code>, column 4) is used to count/delete atoms in the <code>.gro</code>. The two can differ — this trips people up.</li>
+<li>The <code>.gro</code>, <code>.top</code>, and <code>.itp</code> files are expected relative to the directory where the script is run.</li>
+<li>The control file is validated with <code>--check</code>; run that first if you’re unsure about parameter expansion.</li>
+</ul>
+<h2 id="Getting-it"><a href="#Getting-it" class="headerlink" title="Getting it"></a>Getting it</h2><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">git <span class="built_in">clone</span> https://github.com/Tiny-Cube/evaporation.git</span><br><span class="line"><span class="built_in">cd</span> evaporation</span><br><span class="line">./evaporate.sh evaporate.dat --check</span><br></pre></td></tr></table></figure>
+<h2 id="License"><a href="#License" class="headerlink" title="License"></a>License</h2><p>Apache License 2.0. Copyright 2026 Tiny-Cube. This project is a derivative of <a href="https://github.com/ricalessandri/evaporate">ricalessandri/evaporate</a> (Apache License 2.0, Copyright 2018 University of Groningen). See <a href="LICENSE">LICENSE</a>.</p>
+<hr>
+<p><em>If you use this code in published work, please cite Alessandri et al., JACS 2017, 139, 3697–3705 (DOI: 10.1021/jacs.6b11717).</em></p>
+]]></content>
+      <tags>
+        <tag>Gromacs, evaporation, multi-component solvent</tag>
       </tags>
   </entry>
 </search>
